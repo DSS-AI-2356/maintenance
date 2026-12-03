@@ -83,13 +83,13 @@ tr.detail td{display:block;border:0;padding:0;background:none}
 tr.detail td:first-child{display:none}
 #tip{display:none!important}
 }
-.gate{max-width:360px;margin:18vh auto 0}.gate form{display:flex;gap:8px}.gate input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:16px}.gmsg{margin-top:10px;color:var(--red);font-size:13px;min-height:18px}
+.gate{max-width:360px;margin:18vh auto 0}.gate form{display:flex;gap:8px}.gbtn{border:1px solid var(--accent);background:var(--accent);color:#fff;padding:8px 16px;border-radius:999px;cursor:pointer;font-size:14px}.gate input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:16px}.gmsg{margin-top:10px;color:var(--red);font-size:13px;min-height:18px}
 .more{margin-top:6px;border:1px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer}
 .more:hover{background:var(--accent);color:#fff}
 </style>
 </head>
 <body>
-<div class="wrap" id="gate"><div class="gate"><h1>续航</h1><p class="sub">Enter the password to view.</p><form id="gform"><input type="password" id="gpw" autocomplete="current-password" placeholder="Password" autofocus><button class="chip on" type="submit">Open</button></form><div id="gmsg" class="gmsg"></div></div></div>
+<div class="wrap" id="gate"><div class="gate"><h1>续航</h1><p class="sub">Enter the password to view.</p><form id="gform"><input type="password" id="gpw" autocomplete="current-password" placeholder="Password" autofocus><button class="gbtn" type="submit">Open</button></form><div id="gmsg" class="gmsg"></div></div></div>
 <div class="wrap" id="app" style="display:none">
   <h1>续航</h1>
   <p class="sub">Yearly maintenance customers from AutoCount · press Details to see yearly amounts and past renewals<br><span id="status">Loading…</span> <span id="nstat"></span></p>
@@ -281,7 +281,7 @@ function decrypt(pw,B){
     return crypto.subtle.decrypt({name:"AES-GCM",iv:b64(B.iv)},key,b64(B.data));
   }).then(function(buf){return JSON.parse(new TextDecoder().decode(buf))});
 }
-function show(P){
+function show(P){document.getElementById("gmsg").textContent="";
   document.getElementById("gate").style.display="none";
   document.getElementById("app").style.display="block";
   var arr=P.docs.slice();arr.sort(function(x,y){return String(x.n).localeCompare(String(y.n))});
