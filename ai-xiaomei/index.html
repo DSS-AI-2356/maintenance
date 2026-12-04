@@ -103,7 +103,16 @@ tr.detail td:first-child{display:none}
     <button class="chip" data-f="C">C</button>
     <button class="chip" data-f="D">D</button>
     <button class="chip" data-f="N">No maintenance</button>
+    <button id="addbtn" style="display:none;border:1px solid var(--accent);background:var(--card);color:var(--accent);padding:8px 12px;border-radius:999px;cursor:pointer;font-size:13px">+ Add customer</button>
   </div>
+  <form id="addform" class="tools" style="display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;align-items:center">
+    <input class="nin" id="a_n" placeholder="Customer name *" style="flex:2 1 200px" required>
+    <input class="nin" id="a_c" placeholder="Code (optional)" style="flex:1 1 110px">
+    <input class="nin" id="a_v" placeholder="Version" style="flex:1 1 110px">
+    <input class="nin" id="a_r" placeholder="Remark" style="flex:2 1 180px">
+    <label style="font-size:12px;color:var(--muted)">End date <input class="nin" id="a_d" type="date" style="width:auto"></label>
+    <button class="gbtn" type="submit">Add</button><span id="a_msg" class="gmsg" style="margin:0"></span>
+  </form>
   <div class="tbl"><table>
     <thead><tr><th>Grade</th><th>Customer</th><th>Version</th><th>Remark</th><th>Maintenance end date</th></tr></thead>
     <tbody id="body"></tbody>
@@ -147,6 +156,15 @@ function stats(){
    '<div class="stat"><b class="'+(o?"od":"")+'">'+o+'</b><span>Overdue renewals</span></div>'+
    '<div class="stat"><b>RM '+num(tot)+'</b><span>Annual maintenance value</span></div>';
 }
+var BASE=[];
+function rebuild(){
+  var seen={},arr=BASE.slice();BASE.forEach(function(r){seen[r.c]=1});
+  Object.keys(notes).forEach(function(c){var n=notes[c];if(!n||!n.man||seen[c])return;
+    var od2=n.due&&n.due<todayStr;
+    arr.push({c:c,n:n.n||c,man:1,fee:0,due:n.due||"",g:n.due?(od2?"C":"A"):"N",per:n.due?[fmt(n.due)]:null});
+  });
+  arr.sort(function(x,y){return String(x.n).localeCompare(String(y.n))});D=arr;
+}
 function eff(r){var n=notes[r.c];return n&&n.grade?(n.grade==="-"?"N":n.grade):r.g}
 function hay(r){var n=notes[r.c]||{},e=eff(r);return [r.n,r.c,e==="N"?"no maintenance none":"grade "+e,r.items,r.fee,r.fee?num(r.fee):"",(r.per||[]).join(" "),r.due,r.due?fmt(r.due):"",od(r)?"overdue":"",r.est?"est":"",r.last,r.last?fmt(r.last):"",r.note,n.version,n.remark].join(" ").toLowerCase()}
 function qa(v){return esc(v).replace(/"/g,"&quot;")}
@@ -174,7 +192,8 @@ function render(){
       '<td class="cv" data-l="Version">'+inCell(r,"version","","Version")+'</td>'+'<td class="cr" data-l="Remark">'+inCell(r,"remark","rm","Remark")+'</td>'+
       
       
-      '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?r.per.map(esc).join("<br>")+(od(r)?'<div class="od">Overdue</div>':''):'–')+'</td>'+
+      (r.man&&dbr?'<td class="ce" data-l="Maintenance end date"><input class="nin" type="date" data-n="due" data-c="'+qa(r.c)+'" value="'+qa(r.due)+'" style="width:auto"> <button class="dt" data-del="'+qa(r.c)+'">Remove</button>'+(od(r)?'<div class="od">Overdue</div>':'')+'</td>':
+      '<td class="due ce" data-l="Maintenance end date" data-c="'+qa(r.c)+'">'+(r.per?r.per.map(esc).join("<br>")+(od(r)?'<div class="od">Overdue</div>':''):'–')+'</td>')+
       '</tr>';
     if(open===r.c&&(r.note||r.last)){
       h+='<tr class="detail"><td></td><td colspan="4">'+feeHtml(r)+(r.last?'Last invoiced: '+fmt(r.last)+'. ':'')+(r.note?esc(r.note):'')+(r.g!=="N"?'<div style="margin-top:6px">'+tipHtml(r)+'</div>':'')+'</td></tr>';
@@ -184,7 +203,7 @@ function render(){
 }
 function saveNote(c,n){
   var ns=document.getElementById("nstat");ns.textContent="· saving notes…";
-  dbr.doc("notes/"+c).set({grade:n.grade||"",version:n.version||"",remark:n.remark||""}).then(function(){
+  dbr.doc("notes/"+c).set(n).then(function(){
     var t=new Date();ns.textContent="· notes saved "+p2(t.getHours())+":"+p2(t.getMinutes());
   }).catch(function(e){ns.textContent="· could not save notes ("+(e&&e.code||"error")+")"});
 }
@@ -225,7 +244,7 @@ document.getElementById("body").addEventListener("change",function(e){
   var t=e.target;if(!t.dataset||!t.dataset.n||!dbr)return;
   var c=t.dataset.c,f=t.dataset.n,n=Object.assign({},notes[c]||{});
   n[f]=t.value.trim();notes[c]=n;saveNote(c,n);
-  if(f==="grade"){stats();render()}
+  if(f==="grade"||f==="due"){rebuild();stats();render()}
 });
 document.getElementById("body").addEventListener("focusout",function(){
   setTimeout(function(){var a=document.activeElement;
@@ -247,7 +266,7 @@ tb.addEventListener("mouseover",function(e){
   var td=e.target.closest("td.due");
   if(!td){softHide();return}
   var r=D.filter(function(x){return x.c===td.dataset.c})[0];
-  if(!r||r.g==="N"){softHide();return}
+  if(!r||r.g==="N"||r.man){softHide();return}
   holdTip();curTd=td;tip.dataset.c=r.c;tip.innerHTML=tipHtml(r);tip.style.display="block";placeTip();
 });
 tb.addEventListener("mouseleave",softHide);
@@ -315,13 +334,14 @@ function readNotesFile(){
 }
 function saveRemote(c,n,tries){
   return readNotesFile().then(function(f){
-    var o=f.notes||{};o[c]={grade:n.grade||"",version:n.version||"",remark:n.remark||"",t:new Date().toISOString()};
+    var o=f.notes||{};if(n===null)delete o[c];else o[c]=Object.assign({},n,{t:new Date().toISOString()});
     return encrypt(PW,o,f.salt).then(function(e){return ghPut("notes.enc.json",e,f.sha,"Update notes")});
   }).catch(function(e){if(e&&e.retry&&tries>0)return new Promise(function(ok){setTimeout(ok,800)}).then(function(){return saveRemote(c,n,tries-1)});throw e});
 }
 function enableEdit(){
   dbr={doc:function(path){var c=path.slice(6);return {set:function(n){var p=chain.then(function(){return saveRemote(c,n,4)});chain=p.catch(function(){});return p}}}};
   document.getElementById("edbtn").style.display="none";document.getElementById("edbox").style.display="none";
+  document.getElementById("addbtn").style.display="inline-block";
   setStatus(document.getElementById("status").textContent.replace(" · read-only"," · Version, Remark and Grade can be edited"));
   render();
 }
@@ -330,9 +350,24 @@ function loadEditing(){
     return k?decrypt(PW,k).then(function(o){GH=o.t}):null;
   }).catch(function(){}).then(function(){
     if(!GH)document.getElementById("edbtn").style.display="inline";
-    return readNotesFile().then(function(f){Object.keys(f.notes).forEach(function(c){notes[c]=f.notes[c]});stats();render()}).catch(function(){});
+    return readNotesFile().then(function(f){Object.keys(f.notes).forEach(function(c){notes[c]=f.notes[c]});rebuild();stats();render()}).catch(function(){});
   }).then(function(){if(GH)enableEdit()});
 }
+document.getElementById("addbtn").addEventListener("click",function(e){e.stopPropagation();var f=document.getElementById("addform");f.style.display=f.style.display==="none"?"flex":"none";if(f.style.display==="flex")document.getElementById("a_n").focus()});
+document.getElementById("addform").addEventListener("submit",function(e){
+  e.preventDefault();if(!dbr)return;
+  var g=function(id){return document.getElementById(id).value.trim()},nm=g("a_n"),c=g("a_c")||("M-"+Date.now().toString(36).toUpperCase()),m=document.getElementById("a_msg");
+  if(!nm)return;
+  if(D.some(function(r){return r.c===c})){m.textContent="Code "+c+" already exists.";return}
+  var n={man:1,n:nm,version:g("a_v"),remark:g("a_r"),due:g("a_d"),grade:""};
+  notes[c]=n;saveNote(c,n);rebuild();stats();render();
+  ["a_n","a_c","a_v","a_r","a_d"].forEach(function(id){document.getElementById(id).value=""});m.textContent="";document.getElementById("a_n").focus();
+});
+document.getElementById("body").addEventListener("click",function(e){
+  var b=e.target.closest("[data-del]");if(!b||!dbr)return;var c=b.getAttribute("data-del"),r=D.filter(function(x){return x.c===c})[0];
+  if(!r||!confirm("Remove "+r.n+"?"))return;
+  delete notes[c];saveNote(c,null);rebuild();stats();render();
+});
 document.getElementById("edbtn").addEventListener("click",function(){var b=document.getElementById("edbox");b.style.display=b.style.display==="none"?"block":"none"});
 document.getElementById("edform").addEventListener("submit",function(e){
   e.preventDefault();var tok=document.getElementById("edtok").value.trim(),m=document.getElementById("edmsg");if(!tok)return;
@@ -349,7 +384,7 @@ function show(P){document.getElementById("gmsg").textContent="";
   document.getElementById("gate").style.display="none";
   document.getElementById("app").style.display="block";
   var arr=P.docs.slice();arr.sort(function(x,y){return String(x.n).localeCompare(String(y.n))});
-  D=arr;notes=P.notes||{};
+  BASE=arr;notes=P.notes||{};rebuild();
   setStatus((P.updatedAt?"Updated "+fmtTime(P.updatedAt):"No data yet")+" · read-only");
   stats();render();loadEditing();
 }
