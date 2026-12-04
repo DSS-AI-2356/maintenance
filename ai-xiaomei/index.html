@@ -43,6 +43,10 @@ textarea{min-height:76px;resize:vertical}
 .done{text-align:center;padding:30px 18px}
 .done b{display:block;font-size:20px;color:var(--ok);margin-bottom:6px}
 .foot{margin-top:14px;font-size:12px;color:var(--muted)}
+.lk{margin-top:18px;text-align:left;font-size:13px;color:var(--muted);display:grid;gap:8px}
+.lk input{font-size:13px}
+.qmeta{display:grid;grid-template-columns:auto auto;gap:4px 14px;justify-content:center;text-align:left;margin:14px 0 18px;font-size:15px}
+.qmeta b{display:inline;font-size:13px;color:var(--muted);font-weight:600;margin:0}
 </style>
 </head>
 <body>
@@ -84,14 +88,23 @@ textarea{min-height:76px;resize:vertical}
   </form>
   <div class="box done" id="thanks" style="display:none">
     <b>Thank you! 谢谢！</b>
-    We have received your details and will send you a quotation soon.<br>我们已收到您的资料，会尽快把报价单发给您。
+    We have received your details and will prepare your quotation soon.<br>我们已收到您的资料，会尽快准备报价单。
+    <div class="lk"><div><b style="font-size:14px;color:var(--text);display:inline">Your personal link 您的专属链接</b><br>Open it later to download your quotation. Please save it. 稍后用这个链接下载报价单，请保存好。</div>
+    <input id="mylink" readonly><button class="btn" type="button" id="copylink">Copy link 复制链接</button></div>
     <div style="margin-top:16px"><button class="btn ghost" id="again" type="button">Submit another · 再提交一份</button></div>
   </div>
 </div>
 
 <div id="cam"><video id="vid" autoplay playsinline muted></video><div class="row2"><button type="button" class="btn" id="snap">📸 Capture 拍下</button><button type="button" class="btn ghost" id="camx" style="color:#fff;border-color:#fff">Cancel 取消</button></div><div id="camerr" style="color:#fff;font-size:14px"></div></div>
+<div class="wrap" id="qv" style="display:none">
+  <h1>AI小妹</h1>
+  <div class="box done" id="qbox"></div>
+</div>
 <script>
 var INBOX="DSS-AI-2356/ai-xiaomei-inbox",CFG=null,PUB=null,CARD=null;
+var QID=(location.search.match(/[?&]id=([A-Za-z0-9-]+)/)||[])[1]||null,QKEY=(location.hash.match(/^#([A-Za-z0-9_-]{43})$/)||[])[1]||null;
+function ub64url(a){return ub64(a).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function b64url(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return b64(s)}
 function $(id){return document.getElementById(id)}
 function b64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 function ub64(a){a=new Uint8Array(a);var s="",C=0x8000;for(var i=0;i<a.length;i+=C)s+=String.fromCharCode.apply(null,a.subarray(i,i+C));return btoa(s)}
@@ -108,7 +121,8 @@ function unlock(pw,silent){
     CFG=c;return crypto.subtle.importKey("spki",b64(c.pub),{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
   }).then(function(k){
     PUB=k;try{sessionStorage.setItem("xmpw",pw)}catch(e){}
-    $("gate").style.display="none";$("app").style.display="block";
+    $("gate").style.display="none";
+    if(QID&&QKEY){$("qv").style.display="block";showQuote()}else $("app").style.display="block";
   }).catch(function(e){
     try{sessionStorage.removeItem("xmpw")}catch(x){}
     $("gmsg").textContent=silent?"":(e&&e.nr?"This form is not open yet. Please contact us. 表格尚未开放，请联络我们。":e&&e.net?"Could not load. Please try again. 无法载入，请再试一次。":"Wrong password. 密码错误。");
@@ -169,7 +183,8 @@ function seal(obj,card){
 $("f").addEventListener("input",function(){if($("fmsg").className.indexOf("err")>-1)$("fmsg").textContent=""});
 $("f").addEventListener("submit",function(e){
   e.preventDefault();var m=$("fmsg");
-  var d={company:$("company").value.trim(),address:$("address").value.trim(),attn:$("attn").value.trim(),tel:$("tel").value.trim(),email:$("email").value.trim(),notes:$("notes").value.trim(),submittedAt:new Date().toISOString()};
+  var dl=ub64url(crypto.getRandomValues(new Uint8Array(32)));
+  var d={dl:dl,company:$("company").value.trim(),address:$("address").value.trim(),attn:$("attn").value.trim(),tel:$("tel").value.trim(),email:$("email").value.trim(),notes:$("notes").value.trim(),submittedAt:new Date().toISOString()};
   if(!d.company&&!CARD){m.className="msg err";m.textContent="Please enter your company name or upload a business card. 请填写公司名称或上传名片。";return}
   if(d.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){m.className="msg err";m.textContent="Please check the email address. 请检查电邮地址。";return}
   $("sbtn").disabled=true;m.className="msg";m.textContent="Sending… 提交中…";
@@ -177,9 +192,30 @@ $("f").addEventListener("submit",function(e){
   seal(d,CARD).then(function(o){
     return fetch("https://api.github.com/repos/"+INBOX+"/contents/submissions/"+id+".json",{method:"PUT",headers:{"Authorization":"Bearer "+CFG.t,"Accept":"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify({message:"New submission",content:btoa(JSON.stringify(o))})});
   }).then(function(r){if(!r.ok)throw {code:r.status};
+    $("mylink").value=location.origin+location.pathname+"?id="+id+"#"+dl;
     $("f").style.display="none";$("thanks").style.display="block";$("sbtn").disabled=false;m.textContent="";
   }).catch(function(x){$("sbtn").disabled=false;m.className="msg err";m.textContent="Could not send ("+((x&&x.code)||"network")+"). Please try again. 提交失败，请再试一次。"});
 });
+$("copylink").addEventListener("click",function(){var i=$("mylink"),b=this;i.select();
+  (navigator.clipboard?navigator.clipboard.writeText(i.value):Promise.reject()).catch(function(){document.execCommand("copy")}).then(function(){b.textContent="Copied ✓ 已复制";setTimeout(function(){b.textContent="Copy link 复制链接"},1600)})});
+function showQuote(){
+  var q=$("qbox");q.innerHTML="Loading… 载入中…";
+  fetch("https://api.github.com/repos/"+INBOX+"/contents/quotes/"+QID+".json?t="+Date.now(),{cache:"no-store",headers:{"Authorization":"Bearer "+CFG.t,"Accept":"application/vnd.github.raw+json"}})
+  .then(function(r){if(r.status===404)return null;if(!r.ok)throw {code:r.status};return r.json()}).then(function(o){
+    if(!o){q.innerHTML='<b style="color:var(--accent)">Your quotation is being prepared.<br>报价单准备中。</b>Please check this link again later. 请稍后再打开这个链接。';return}
+    return crypto.subtle.importKey("raw",b64url(QKEY),"AES-GCM",false,["decrypt"]).then(function(k){
+      return Promise.all([crypto.subtle.decrypt({name:"AES-GCM",iv:b64(o.miv)},k,b64(o.meta)),crypto.subtle.decrypt({name:"AES-GCM",iv:b64(o.iv)},k,b64(o.data))]);
+    }).then(function(a){
+      var m=JSON.parse(new TextDecoder().decode(a[0])),url=URL.createObjectURL(new Blob([a[1]],{type:"application/pdf"}));
+      var e=function(x){return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")};
+      q.innerHTML='<b>Your quotation is ready 报价单已备妥</b><div class="qmeta">'+
+        (m.docNo?'<b>Quotation No.</b><span>'+e(m.docNo)+'</span>':'')+(m.company?'<b>Company</b><span>'+e(m.company)+'</span>':'')+
+        (m.date?'<b>Date</b><span>'+e(m.date)+'</span>':'')+(m.total?'<b>Total</b><span>'+e(m.total)+'</span>':'')+'</div>'+
+        '<a class="btn" style="display:inline-block;text-decoration:none" href="'+url+'" download="'+e(m.name||"Quotation.pdf")+'">⬇ Download PDF 下载</a> '+
+        '<a class="btn ghost" style="display:inline-block;text-decoration:none" href="'+url+'" target="_blank" rel="noopener">View 查看</a>';
+    });
+  }).catch(function(x){q.innerHTML='<span class="err">This link could not be opened ('+((x&&x.code)||"error")+'). Please check the link or contact us. 无法打开此链接，请检查链接或联络我们。</span>'});
+}
 $("again").addEventListener("click",function(){
   ["company","address","attn","tel","email","notes"].forEach(function(i){$(i).value=""});
   CARD=null;$("drop").style.display="none";
