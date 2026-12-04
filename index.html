@@ -92,7 +92,8 @@ tr.detail td:first-child{display:none}
 <div class="wrap" id="gate"><div class="gate"><h1>续航</h1><p class="sub">Enter the password to view.</p><form id="gform"><input type="password" id="gpw" autocomplete="current-password" placeholder="Password" autofocus><button class="gbtn" type="submit">Open</button></form><div id="gmsg" class="gmsg"></div></div></div>
 <div class="wrap" id="app" style="display:none">
   <h1>续航</h1>
-  <p class="sub">Yearly maintenance customers from AutoCount · press Details to see yearly amounts and past renewals<br><span id="status">Loading…</span> <span id="nstat"></span></p>
+  <p class="sub">Yearly maintenance customers from AutoCount · press Details to see yearly amounts and past renewals<br><span id="status">Loading…</span> <span id="nstat"></span> <button class="dt" id="edbtn" style="display:none">Enable editing</button></p>
+  <div id="edbox" style="display:none;margin:-8px 0 14px"><form id="edform" class="tools" style="margin:0"><input type="password" id="edtok" placeholder="Paste GitHub token (github_pat_…)" autocomplete="off" style="flex:1 1 260px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-size:15px"><button class="gbtn" type="submit">Save token</button></form><div id="edmsg" class="gmsg"></div></div>
   <div class="stats" id="stats"></div>
   <div class="tools">
     <input type="search" id="q" placeholder="Search anything: name, code, item, date, amount, grade…">
@@ -273,27 +274,90 @@ function getBlob(){
   if(BLOB)return Promise.resolve(BLOB);
   return fetch("data.enc.json?"+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("fetch");return r.json()});
 }
+var KC={};
+function ub64(a){var s="";for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
+function dkey(pw,salt,iter){var id=salt+"|"+iter;
+  if(!KC[id])KC[id]=crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]).then(function(k){
+    return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(salt),iterations:iter,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  }).catch(function(e){delete KC[id];throw e});
+  return KC[id];
+}
 function decrypt(pw,B){
-  var enc=new TextEncoder();
-  return crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]).then(function(k){
-    return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(B.salt),iterations:B.iter,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["decrypt"]);
-  }).then(function(key){
+  return dkey(pw,B.salt,B.iter).then(function(key){
     return crypto.subtle.decrypt({name:"AES-GCM",iv:b64(B.iv)},key,b64(B.data));
   }).then(function(buf){return JSON.parse(new TextDecoder().decode(buf))});
 }
+function encrypt(pw,obj,salt){
+  salt=salt||ub64(crypto.getRandomValues(new Uint8Array(16)));
+  var iv=crypto.getRandomValues(new Uint8Array(12)),it=600000;
+  return dkey(pw,salt,it).then(function(key){
+    return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,new TextEncoder().encode(JSON.stringify(obj)));
+  }).then(function(ct){return {v:1,iter:it,salt:salt,iv:ub64(iv),data:ub64(new Uint8Array(ct))}});
+}
+/* Editing: notes are kept encrypted in notes.enc.json in this repo, written through the GitHub API.
+   The write token is stored encrypted (with the site password) in key.enc.json. */
+var REPO="DSS-AI-2356/maintenance",API="https://api.github.com/repos/"+REPO+"/contents/",PW=null,GH=null,chain=Promise.resolve();
+function gh(method,path,body){
+  var o={method:method,cache:"no-store",headers:{"Authorization":"Bearer "+GH,"Accept":"application/vnd.github+json"}};
+  if(body){o.body=JSON.stringify(body);o.headers["Content-Type"]="application/json"}
+  return fetch(API+path+(method==="GET"?"?ref=main&t="+Date.now():""),o);
+}
+function ghGet(path){return gh("GET",path).then(function(r){
+  if(r.status===404)return {sha:null,json:null};
+  if(!r.ok)throw {code:"github "+r.status};
+  return r.json().then(function(j){return {sha:j.sha,json:JSON.parse(atob(j.content.replace(/\s/g,"")))}});
+})}
+function ghPut(path,obj,sha,msg){var b={message:msg,content:btoa(JSON.stringify(obj)),branch:"main"};if(sha)b.sha=sha;
+  return gh("PUT",path,b).then(function(r){if(r.ok)return r.json();throw {code:"github "+r.status,retry:r.status===409||r.status===422}})}
+function readNotesFile(){
+  var p=GH?ghGet("notes.enc.json"):fetch("notes.enc.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json().then(function(j){return {json:j}}):{json:null}});
+  return p.then(function(f){return f.json?decrypt(PW,f.json).then(function(o){return {sha:f.sha,salt:f.json.salt,notes:o}}):{sha:f.sha||null,salt:null,notes:{}}});
+}
+function saveRemote(c,n,tries){
+  return readNotesFile().then(function(f){
+    var o=f.notes||{};o[c]={grade:n.grade||"",version:n.version||"",remark:n.remark||"",t:new Date().toISOString()};
+    return encrypt(PW,o,f.salt).then(function(e){return ghPut("notes.enc.json",e,f.sha,"Update notes")});
+  }).catch(function(e){if(e&&e.retry&&tries>0)return new Promise(function(ok){setTimeout(ok,800)}).then(function(){return saveRemote(c,n,tries-1)});throw e});
+}
+function enableEdit(){
+  dbr={doc:function(path){var c=path.slice(6);return {set:function(n){var p=chain.then(function(){return saveRemote(c,n,4)});chain=p.catch(function(){});return p}}}};
+  document.getElementById("edbtn").style.display="none";document.getElementById("edbox").style.display="none";
+  setStatus(document.getElementById("status").textContent.replace(" · read-only"," · Version, Remark and Grade can be edited"));
+  render();
+}
+function loadEditing(){
+  fetch("key.enc.json?"+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(k){
+    return k?decrypt(PW,k).then(function(o){GH=o.t}):null;
+  }).catch(function(){}).then(function(){
+    if(!GH)document.getElementById("edbtn").style.display="inline";
+    return readNotesFile().then(function(f){Object.keys(f.notes).forEach(function(c){notes[c]=f.notes[c]});stats();render()}).catch(function(){});
+  }).then(function(){if(GH)enableEdit()});
+}
+document.getElementById("edbtn").addEventListener("click",function(){var b=document.getElementById("edbox");b.style.display=b.style.display==="none"?"block":"none"});
+document.getElementById("edform").addEventListener("submit",function(e){
+  e.preventDefault();var tok=document.getElementById("edtok").value.trim(),m=document.getElementById("edmsg");if(!tok)return;
+  m.textContent="Checking token…";var old=GH;GH=tok;
+  fetch("https://api.github.com/repos/"+REPO,{headers:{"Authorization":"Bearer "+tok}}).then(function(r){return r.ok?r.json():null}).then(function(j){
+    if(!j||!j.permissions||!j.permissions.push)throw {msg:"This token cannot write to "+REPO+"."};
+    return ghGet("key.enc.json");
+  }).then(function(f){return encrypt(PW,{t:tok}).then(function(e){return ghPut("key.enc.json",e,f.sha,"Enable editing")})}).then(function(){
+    document.getElementById("edtok").value="";m.textContent="";enableEdit();
+    document.getElementById("nstat").textContent="· editing enabled for everyone with the password (others may need a few minutes and a refresh)";
+  }).catch(function(x){GH=old;m.textContent=(x&&x.msg)||"Could not save the token ("+((x&&x.code)||"error")+")."});
+});
 function show(P){document.getElementById("gmsg").textContent="";
   document.getElementById("gate").style.display="none";
   document.getElementById("app").style.display="block";
   var arr=P.docs.slice();arr.sort(function(x,y){return String(x.n).localeCompare(String(y.n))});
   D=arr;notes=P.notes||{};
   setStatus("Updated "+fmtTime(P.updatedAt)+" · refreshed every hour · read-only");
-  stats();render();
+  stats();render();loadEditing();
 }
 function unlock(pw,silent){
   var msg=document.getElementById("gmsg");msg.textContent=silent?"":"Checking…";
   return getBlob().then(function(B){return decrypt(pw,B)}).then(function(P){
     try{sessionStorage.setItem("mpw",pw)}catch(e){}
-    show(P);
+    PW=pw;show(P);
   }).catch(function(e){
     try{sessionStorage.removeItem("mpw")}catch(x){}
     msg.textContent=silent?"":(e&&e.message==="fetch"?"Could not load the data. Please try again.":"Wrong password.");
