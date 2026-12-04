@@ -41,6 +41,14 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
 .acts label{display:flex;gap:6px;align-items:center;margin:0;font-weight:500;cursor:pointer}
 .acts input{width:auto}
 .qt{margin-top:8px;font-size:13px;background:var(--okbg);color:var(--ok);border-radius:8px;padding:6px 10px}
+.qwait{background:var(--newbg);color:var(--new)}.qbad{background:rgba(192,57,43,.12);color:var(--red)}
+.chip.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.cq{margin-top:10px;border:1px solid var(--accent);border-radius:12px;padding:12px;display:grid;gap:8px}
+.cq .pk{font-size:13px;background:var(--okbg);color:var(--ok);border-radius:8px;padding:8px 10px}
+.cq label{margin:0;font-size:12px}.cq input,.cq textarea{font-size:14px;padding:7px 10px}
+.cq textarea{width:100%;min-height:54px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit}
+.cq .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:640px){.cq .g2{grid-template-columns:1fr}}
 .empty{padding:30px;text-align:center;color:var(--muted)}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out;padding:16px}
 #zoom img{max-width:100%;max-height:100%;border-radius:8px}
@@ -166,8 +174,10 @@ function load(){
   Promise.all([
     api(ST.t,INBOX,"GET","submissions").then(getJson),
     api(ST.t,INBOX,"GET","status.enc.json").then(getJson),
-    api(ST.t,INBOX,"GET","quotes").then(getJson)
+    api(ST.t,INBOX,"GET","quotes").then(getJson),
+    api(ST.t,INBOX,"GET","requests").then(getJson)
   ]).then(function(a){
+    var RQ={};(a[3]||[]).forEach(function(f){if(/\.json$/.test(f.name))RQ[f.name.replace(/\.json$/,"")]=f});
     var QF={};(a[2]||[]).forEach(function(f){if(/\.json$/.test(f.name))QF[f.name.replace(/\.json$/,"")]=f.path});
     var files=(a[0]||[]).filter(function(f){return /\.json$/.test(f.name)}).sort(function(x,y){return x.name<y.name?1:-1});
     var stp=a[1]?decrypt(PW,JSON.parse(atob(a[1].content.replace(/\s/g,"")))).then(function(s){STSHA=a[1].sha;STSALT=JSON.parse(atob(a[1].content.replace(/\s/g,""))).salt;return s}):Promise.resolve({});
@@ -176,6 +186,8 @@ function load(){
       function next(){if(i>=files.length)return Promise.resolve();var f=files[i++];
         return api(ST.t,INBOX,"GET",f.path,null,true).then(function(r){if(!r.ok)throw {code:"github "+r.status};return r.json()}).then(openSub)
           .then(function(d){d.id=f.name.replace(/\.json$/,"");
+            if(!QF[d.id]&&RQ[d.id])return api(ST.t,INBOX,"GET",RQ[d.id].path,null,true).then(function(r){return r.json()})
+              .then(function(o){d.req={state:o.state||"queued",note:o.note||"",sha:RQ[d.id].sha,path:RQ[d.id].path};return openSub(o).then(function(x){d.req.data=x},function(){})},function(){d.req={state:"queued",sha:RQ[d.id].sha,path:RQ[d.id].path}}).then(function(){out.push(d)});
             if(!QF[d.id])return out.push(d);
             return api(ST.t,INBOX,"GET",QF[d.id],null,true).then(function(r){return r.json()}).then(function(o){
               return crypto.subtle.decrypt({name:"RSA-OAEP"},PRIV,b64(o.ek)).then(function(raw){
@@ -190,6 +202,24 @@ function load(){
       });
     });
   }).catch(function(e){setStatus("Could not load ("+((e&&e.code)||"error")+"). If the token expired, open Settings and paste a new one.")});
+}
+var OPEN=null;
+function cqForm(d0){var v=function(x){return esc(x||"")},r=d0.req&&d0.req.data,d={id:d0.id,cardUrl:d0.cardUrl,company:r?r.company:d0.company,attn:r?r.attn:d0.attn,tel:r?r.tel:d0.tel,email:r?r.email:d0.email,address:r?r.address:d0.address};
+  return '<div class="cq" id="cq"><div class="pk"><b>Inistate MCP package</b> · Setup Fee RM499 + Subscription RM199 × 12 months = <b>RM 2,887.00</b></div>'+
+  '<div>Check the customer details (from the form'+(d.cardUrl?' and the business card':'')+'). The quotation is made with exactly these.</div>'+
+  '<div><label>Company name *</label><input id="cq_c" maxlength="100" value="'+v(d.company)+'"></div>'+
+  '<div class="g2"><div><label>Attn.</label><input id="cq_a" maxlength="60" value="'+v(d.attn)+'"></div><div><label>Tel</label><input id="cq_t" maxlength="30" value="'+v(d.tel)+'"></div></div>'+
+  '<div><label>Email</label><input id="cq_e" maxlength="120" value="'+v(d.email)+'"></div>'+
+  '<div><label>Address (up to 4 lines)</label><textarea id="cq_d" maxlength="200">'+v(d.address)+'</textarea></div>'+
+  '<div><button class="chip pri" data-cqok="'+esc(d.id)+'">Confirm — create quotation</button> <button class="chip" data-cqx="1">Cancel</button> <span id="cq_m" class="err" style="font-size:13px"></span></div></div>';
+}
+var PUBK=null;
+function sealReq(obj){
+  var aes,iv=crypto.getRandomValues(new Uint8Array(12)),out={v:1,state:"queued"};
+  return (PUBK?Promise.resolve(PUBK):crypto.subtle.importKey("spki",b64(ST.pub),{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]).then(function(k){PUBK=k;return k})).then(function(){
+    return crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt"])}).then(function(k){aes=k;
+    return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},aes,new TextEncoder().encode(JSON.stringify(obj)))}).then(function(ct){out.iv=ub64(iv);out.data=ub64(ct);
+    return crypto.subtle.exportKey("raw",aes)}).then(function(raw){return crypto.subtle.encrypt({name:"RSA-OAEP"},PUBK,raw)}).then(function(ek){out.ek=ub64(ek);return out});
 }
 function fmtWhen(s){var d=new Date(s);return isNaN(d)?"":d.toLocaleString([], {day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
 function link(d){return d.dl?location.origin+location.pathname.replace(/staff\.html$/,"")+"?id="+d.id+"#"+d.dl:""}
@@ -207,7 +237,9 @@ function render(){
       '<div class="when">Submitted '+esc(fmtWhen(d.submittedAt))+'</div>'+
       '<div class="kv">'+row("Attn",d.attn)+row("Tel",d.tel)+row("Email",d.email)+row("Address",d.address)+row("Notes",d.notes)+'</div>'+
       (d.quote?'<div class="qt">📄 Quotation <b>'+esc(d.quote.docNo||"")+'</b> uploaded'+(d.quote.total?' · '+esc(d.quote.total):'')+' — the customer can download it with their link.</div>':d.quoteErr?'<div class="qt">Quotation file could not be read.</div>':'')+
-      '<div class="acts"><button class="chip" data-copy="'+esc(d.id)+'">Copy details</button>'+(d.dl?'<button class="chip" data-link="'+esc(d.id)+'">Copy customer link</button>':'')+'<label><input type="checkbox" data-done="'+esc(d.id)+'"'+(done?' checked':'')+'> Done (quotation made)</label></div>'+
+      (!d.quote&&d.req?(d.req.state==="failed"?'<div class="qt qbad">⚠ Could not create the quotation: '+esc(d.req.note||"see the run log")+'. Check the details and press Retry.</div>':'<div class="qt qwait">⏳ Quotation requested — the automatic run will create it in AutoCount and upload it here (usually within the hour).</div>'):'')+
+      (OPEN===d.id?cqForm(d):'')+
+      '<div class="acts">'+(!d.quote&&OPEN!==d.id?(d.req?(d.req.state==="failed"?'<button class="chip pri" data-cq="'+esc(d.id)+'">Retry</button>':'')+'<button class="chip" data-cancel="'+esc(d.id)+'">Cancel request</button>':'<button class="chip pri" data-cq="'+esc(d.id)+'">Create quotation</button>'):'')+'<button class="chip" data-copy="'+esc(d.id)+'">Copy details</button>'+(d.dl?'<button class="chip" data-link="'+esc(d.id)+'">Copy customer link</button>':'')+'<label><input type="checkbox" data-done="'+esc(d.id)+'"'+(done?' checked':'')+'> Done (quotation made)</label></div>'+
       '</div><div>'+(d.cardUrl?'<img class="cardimg" src="'+d.cardUrl+'" alt="Business card" data-zoom="1">':'<div class="nocard">No business card</div>')+'</div></div>';
   });
   $("list").innerHTML=h||'<div class="box empty">'+(ITEMS.length?"Nothing here.":"No submissions yet.")+'</div>';
@@ -220,6 +252,21 @@ $("list").addEventListener("click",function(e){
   if(c){var d=ITEMS.filter(function(x){return x.id===c.dataset.copy})[0];if(d&&navigator.clipboard)navigator.clipboard.writeText(text(d)).then(function(){c.textContent="Copied ✓";setTimeout(function(){c.textContent="Copy details"},1500)});return}
   var l=e.target.closest("[data-link]");
   if(l){var d2=ITEMS.filter(function(x){return x.id===l.dataset.link})[0];if(d2&&navigator.clipboard)navigator.clipboard.writeText(link(d2)).then(function(){l.textContent="Copied ✓";setTimeout(function(){l.textContent="Copy customer link"},1500)});return}
+  var cq=e.target.closest("[data-cq]");if(cq){OPEN=cq.dataset.cq;render();var c1=$("cq_c");if(c1)c1.focus();return}
+  if(e.target.closest("[data-cqx]")){OPEN=null;render();return}
+  var ok=e.target.closest("[data-cqok]");
+  if(ok){var d3=ITEMS.filter(function(x){return x.id===ok.dataset.cqok})[0],gv=function(i){return $(i).value.trim()};
+    var req={package:"inistate-mcp",company:gv("cq_c"),attn:gv("cq_a"),tel:gv("cq_t"),email:gv("cq_e"),address:gv("cq_d"),requestedAt:new Date().toISOString()};
+    if(!req.company){$("cq_m").textContent="Company name is required.";return}
+    ok.disabled=true;$("cq_m").textContent="";
+    sealReq(req).then(function(o){var b={message:"Quotation request",content:btoa(JSON.stringify(o))};if(d3.req&&d3.req.sha)b.sha=d3.req.sha;
+      return api(ST.t,INBOX,"PUT","requests/"+d3.id+".json",b)}).then(function(r){if(!r.ok)throw {code:"github "+r.status};OPEN=null;load()})
+      .catch(function(x){ok.disabled=false;$("cq_m").textContent="Could not save ("+((x&&x.code)||"error")+")."});
+    return}
+  var cx=e.target.closest("[data-cancel]");
+  if(cx){var d4=ITEMS.filter(function(x){return x.id===cx.dataset.cancel})[0];if(!d4||!d4.req||!confirm("Cancel the quotation request for "+(d4.company||"this customer")+"?"))return;
+    cx.disabled=true;api(ST.t,INBOX,"DELETE","requests/"+d4.id+".json",{message:"Cancel quotation request",sha:d4.req.sha}).then(function(r){if(!r.ok)throw {code:"github "+r.status};load()})
+      .catch(function(x){cx.disabled=false;setStatus("Could not cancel ("+((x&&x.code)||"error")+").")});return}
   var z=e.target.closest("[data-zoom]");if(z){$("zimg").src=z.src;$("zoom").style.display="flex"}
 });
 $("zoom").addEventListener("click",function(){this.style.display="none"});
