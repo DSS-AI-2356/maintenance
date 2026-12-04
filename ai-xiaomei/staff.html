@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI小妹 · Staff</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--bg:#d6eefb;--card:rgba(255,255,255,.78);--text:#12304f;--muted:#4f6f8f;--line:rgba(110,165,212,.4);--accent:#1459d9;--red:#c0392b;--ok:#0f7b4f;--okbg:#dcf3e7;--newbg:#fdebd0;--new:#a85a00;--g1:#7fcbf0;--g2:#bfe8fa;--g3:#f4fcff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1a2e;--card:#14243d;--text:#e6eefb;--muted:#93a6c4;--line:#25395a;--accent:#7fa2ff;--red:#ff7a6b;--ok:#5fd39b;--okbg:#16382a;--newbg:#40300f;--new:#f2b25f;--g1:#123a63;--g2:#0f2d4f;--g3:#0a1d36;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;background:radial-gradient(circle at 15% 10%,var(--g2) 0,transparent 40%),radial-gradient(circle at 88% 28%,var(--g1) 0,transparent 45%),radial-gradient(circle at 22% 65%,var(--g3) 0,transparent 42%),var(--bg);background-attachment:fixed}
+.wrap{max-width:1100px;margin:0 auto;padding:22px 16px 48px}
+h1{font-size:22px;margin:0 0 2px;color:var(--accent)}
+.sub{color:var(--muted);margin:0 0 16px;font-size:13px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:#fff;padding:9px 18px;border-radius:999px;cursor:pointer;font-size:14px;font-weight:600}
+.btn[disabled]{opacity:.55;cursor:wait}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 13px;border-radius:999px;cursor:pointer;font-size:13px}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.msg{margin-top:10px;font-size:14px;min-height:20px}.err{color:var(--red)}.okc{color:var(--ok)}
+.gate{max-width:380px;margin:16vh auto 0}.gate form{display:flex;gap:8px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tools input{flex:1 1 220px;width:auto}
+.list{display:grid;gap:12px}
+.it{display:grid;grid-template-columns:1fr 200px;gap:14px}
+.it.done{opacity:.72}
+@media(max-width:640px){.it{grid-template-columns:1fr}}
+.it h3{margin:0 0 4px;font-size:17px}
+.kv{display:grid;grid-template-columns:70px 1fr;gap:2px 10px;font-size:14px}
+.kv b{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.03em;padding-top:2px}
+.kv span{white-space:pre-wrap;word-break:break-word}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.tnew{background:var(--newbg);color:var(--new)}.tdone{background:var(--okbg);color:var(--ok)}
+.when{color:var(--muted);font-size:12px;margin-bottom:8px}
+.cardimg{width:100%;border-radius:10px;border:1px solid var(--line);cursor:zoom-in;display:block}
+.nocard{color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:10px;padding:18px;text-align:center}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.acts label{display:flex;gap:6px;align-items:center;margin:0;font-weight:500;cursor:pointer}
+.acts input{width:auto}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out;padding:16px}
+#zoom img{max-width:100%;max-height:100%;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="wrap" id="gate"><div class="gate">
+  <h1>AI小妹 · Staff</h1>
+  <p class="sub">Staff only. Use the 续航 password.</p>
+  <form id="gform"><input type="password" id="gpw" placeholder="Password" autocomplete="current-password" autofocus><button class="btn" type="submit">Open</button></form>
+  <div id="gmsg" class="msg err"></div>
+</div></div>
+
+<div class="wrap" id="setup" style="display:none">
+  <h1>AI小妹 · Setup</h1>
+  <p class="sub">One-time setup. Customers' details go to the private repo DSS-AI-2356/ai-xiaomei-inbox, encrypted so only this staff page can read them.</p>
+  <form class="box" id="sform">
+    <label for="stok">GitHub token for ai-xiaomei-inbox (Contents: Read and write, only that repo)</label>
+    <input type="password" id="stok" placeholder="github_pat_…" autocomplete="off">
+    <label for="scp">Customer password (customers type this to open the form)</label>
+    <input id="scp" value="DssAi" autocomplete="off">
+    <div style="margin-top:14px"><button class="btn" id="sbtn" type="submit">Save</button> <button class="chip" id="scancel" type="button" style="display:none">Cancel</button></div>
+    <div id="smsg" class="msg"></div>
+  </form>
+</div>
+
+<div class="wrap" id="app" style="display:none">
+  <h1>AI小妹 · Staff</h1>
+  <p class="sub">Customer details submitted through the AI小妹 form · <span id="status">Loading…</span></p>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search company, name, phone, email…">
+    <button class="chip on" data-f="new">New</button><button class="chip" data-f="done">Done</button><button class="chip" data-f="all">All</button>
+    <button class="chip" id="refresh">Refresh</button><button class="chip" id="settings">Settings</button>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+<div id="zoom"><img id="zimg" alt=""></div>
+
+<script>
+var INBOX="DSS-AI-2356/ai-xiaomei-inbox",MAINT="DSS-AI-2356/maintenance";
+var PW=null,ST=null,PRIV=null,ITEMS=[],STATUS={},STSHA=null,STSALT=null,FILT="new",KC={};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function b64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+function ub64(a){a=new Uint8Array(a);var s="",C=0x8000;for(var i=0;i<a.length;i+=C)s+=String.fromCharCode.apply(null,a.subarray(i,i+C));return btoa(s)}
+function dkey(pw,salt,iter){var id=pw.length+":"+pw+"|"+salt+"|"+iter;
+  if(!KC[id])KC[id]=crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]).then(function(k){
+    return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(salt),iterations:iter,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  }).catch(function(e){delete KC[id];throw e});
+  return KC[id];
+}
+function decrypt(pw,B){return dkey(pw,B.salt,B.iter).then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64(B.iv)},k,b64(B.data))}).then(function(b){return JSON.parse(new TextDecoder().decode(b))})}
+function encrypt(pw,obj,salt){salt=salt||ub64(crypto.getRandomValues(new Uint8Array(16)));var iv=crypto.getRandomValues(new Uint8Array(12));
+  return dkey(pw,salt,600000).then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(JSON.stringify(obj)))})
+    .then(function(ct){return {v:1,iter:600000,salt:salt,iv:ub64(iv),data:ub64(ct)}})}
+function api(tok,repo,method,path,body,raw){
+  var h={"Authorization":"Bearer "+tok,"Accept":raw?"application/vnd.github.raw+json":"application/vnd.github+json"},o={method:method,headers:h,cache:"no-store"};
+  if(body){o.body=JSON.stringify(body);h["Content-Type"]="application/json"}
+  return fetch("https://api.github.com/repos/"+repo+(path?"/contents/"+path:"")+(method==="GET"?(path?"?t=":"?t=")+Date.now():""),o);
+}
+function getJson(r){if(r.status===404)return null;if(!r.ok)throw {code:"github "+r.status};return r.json()}
+function putFile(tok,repo,path,obj,msg){
+  return api(tok,repo,"GET",path).then(getJson).then(function(cur){
+    var b={message:msg,content:btoa(JSON.stringify(obj))};if(cur&&cur.sha)b.sha=cur.sha;
+    return api(tok,repo,"PUT",path,b);
+  }).then(function(r){if(!r.ok)throw {code:"github "+r.status};return r.json()});
+}
+function setStatus(t){$("status").textContent=t}
+
+/* ---- login ---- */
+function show(id){["gate","setup","app"].forEach(function(x){$(x).style.display=x===id?"block":"none"})}
+function login(pw,silent){
+  $("gmsg").textContent=silent?"":"Checking…";
+  fetch("staff.enc.json?"+Date.now(),{cache:"no-store"}).then(function(r){if(r.status===404)return null;if(!r.ok)throw {net:1};return r.json()})
+  .then(function(B){
+    if(B)return decrypt(pw,B).then(function(s){ST=s;PW=pw;return crypto.subtle.importKey("pkcs8",b64(s.priv),{name:"RSA-OAEP",hash:"SHA-256"},false,["decrypt"])}).then(function(k){PRIV=k;remember(pw);show("app");load()});
+    /* first time: prove the password with the 续航 key, then show setup */
+    return maintToken(pw).then(function(){PW=pw;remember(pw);show("setup")});
+  }).catch(function(e){forget();$("gmsg").textContent=silent?"":(e&&e.net?"Could not load. Please try again.":"Wrong password.")});
+}
+function maintToken(pw){return fetch("../key.enc.json?"+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw {code:"no 续航 key"};return r.json()}).then(function(B){return decrypt(pw,B)}).then(function(o){return o.t})}
+function remember(pw){try{sessionStorage.setItem("xmst",pw)}catch(e){}}
+function forget(){try{sessionStorage.removeItem("xmst")}catch(e){}}
+$("gform").addEventListener("submit",function(e){e.preventDefault();var v=$("gpw").value;if(v)login(v,false)});
+try{var sp=sessionStorage.getItem("xmst");if(sp)login(sp,true)}catch(e){}
+
+/* ---- setup (first time, or Settings to change the token / customer password; the key pair is kept) ---- */
+$("settings").addEventListener("click",function(){$("scancel").style.display="inline-block";$("stok").value="";show("setup")});
+$("scancel").addEventListener("click",function(){show("app")});
+$("sform").addEventListener("submit",function(e){
+  e.preventDefault();var tok=$("stok").value.trim(),cp=$("scp").value.trim(),m=$("smsg");
+  if(!tok||!cp){m.className="msg err";m.textContent="Fill in both fields.";return}
+  $("sbtn").disabled=true;m.className="msg";m.textContent="Checking token…";var M,pub,priv;
+  api(tok,INBOX,"GET","").then(function(r){return r.ok?r.json():null}).then(function(j){
+    if(!j||!j.permissions||!j.permissions.push)throw {msg:"This token cannot write to "+INBOX+". Check the repo name and Contents: Read and write."};
+    return maintToken(PW);
+  }).then(function(t){M=t;m.textContent="Setting up…";
+    if(ST)return {pub:ST.pub,priv:ST.priv};
+    return crypto.subtle.generateKey({name:"RSA-OAEP",modulusLength:3072,publicExponent:new Uint8Array([1,0,1]),hash:"SHA-256"},true,["encrypt","decrypt"]).then(function(kp){
+      return Promise.all([crypto.subtle.exportKey("spki",kp.publicKey),crypto.subtle.exportKey("pkcs8",kp.privateKey)]).then(function(a){return {pub:ub64(a[0]),priv:ub64(a[1])}})});
+  }).then(function(k){pub=k.pub;priv=k.priv;
+    return encrypt(PW,{t:tok,pub:pub,priv:priv}).then(function(s){return putFile(M,MAINT,"ai-xiaomei/staff.enc.json",s,"AI小妹 staff setup")});
+  }).then(function(){return encrypt(cp,{t:tok,pub:pub}).then(function(c){return putFile(M,MAINT,"ai-xiaomei/key.enc.json",c,"AI小妹 form setup")})
+  }).then(function(){
+    ST={t:tok,pub:pub,priv:priv};return crypto.subtle.importKey("pkcs8",b64(priv),{name:"RSA-OAEP",hash:"SHA-256"},false,["decrypt"]);
+  }).then(function(k){PRIV=k;$("sbtn").disabled=false;m.className="msg okc";m.textContent="";$("stok").value="";show("app");load();
+    setStatus("Setup saved. The customer form opens in a few minutes (GitHub Pages update).");
+  }).catch(function(x){$("sbtn").disabled=false;m.className="msg err";m.textContent=(x&&x.msg)||"Setup failed ("+((x&&x.code)||"error")+")."});
+});
+
+/* ---- list ---- */
+function openSub(o){
+  return crypto.subtle.decrypt({name:"RSA-OAEP"},PRIV,b64(o.ek)).then(function(raw){return crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"])}).then(function(k){
+    return crypto.subtle.decrypt({name:"AES-GCM",iv:b64(o.iv)},k,b64(o.data)).then(function(b){
+      var d=JSON.parse(new TextDecoder().decode(b));
+      if(!o.card)return d;
+      return crypto.subtle.decrypt({name:"AES-GCM",iv:b64(o.card.iv)},k,b64(o.card.data)).then(function(c){d.cardUrl=URL.createObjectURL(new Blob([c],{type:o.card.type||"image/jpeg"}));return d});
+    });
+  });
+}
+function load(){
+  setStatus("Loading…");
+  Promise.all([
+    api(ST.t,INBOX,"GET","submissions").then(getJson),
+    api(ST.t,INBOX,"GET","status.enc.json").then(getJson)
+  ]).then(function(a){
+    var files=(a[0]||[]).filter(function(f){return /\.json$/.test(f.name)}).sort(function(x,y){return x.name<y.name?1:-1});
+    var stp=a[1]?decrypt(PW,JSON.parse(atob(a[1].content.replace(/\s/g,"")))).then(function(s){STSHA=a[1].sha;STSALT=JSON.parse(atob(a[1].content.replace(/\s/g,""))).salt;return s}):Promise.resolve({});
+    return stp.then(function(s){STATUS=s||{};
+      var out=[],i=0;
+      function next(){if(i>=files.length)return Promise.resolve();var f=files[i++];
+        return api(ST.t,INBOX,"GET",f.path,null,true).then(function(r){if(!r.ok)throw {code:"github "+r.status};return r.json()}).then(openSub)
+          .then(function(d){d.id=f.name.replace(/\.json$/,"");out.push(d)},function(){out.push({id:f.name.replace(/\.json$/,""),bad:1})}).then(next)}
+      return Promise.all([next(),next(),next(),next()]).then(function(){out.sort(function(x,y){return x.id<y.id?1:-1});ITEMS=out;render();
+        var n=ITEMS.filter(function(x){return !(STATUS[x.id]&&STATUS[x.id].done)}).length;
+        setStatus(ITEMS.length+" submission"+(ITEMS.length===1?"":"s")+" · "+n+" new · loaded "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
+      });
+    });
+  }).catch(function(e){setStatus("Could not load ("+((e&&e.code)||"error")+"). If the token expired, open Settings and paste a new one.")});
+}
+function fmtWhen(s){var d=new Date(s);return isNaN(d)?"":d.toLocaleString([], {day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+function text(d){return ["Company: "+(d.company||"-"),"Address: "+(d.address||"-"),"Attn: "+(d.attn||"-"),"Tel: "+(d.tel||"-"),"Email: "+(d.email||"-"),"Notes: "+(d.notes||"-")].join("\n")}
+function render(){
+  var q=$("q").value.toLowerCase().trim(),h="";
+  ITEMS.forEach(function(d){
+    var done=!!(STATUS[d.id]&&STATUS[d.id].done);
+    if(FILT==="new"&&done||FILT==="done"&&!done)return;
+    if(q&&[d.company,d.attn,d.tel,d.email,d.address,d.notes].join(" ").toLowerCase().indexOf(q)<0)return;
+    if(d.bad){h+='<div class="box">Submission '+esc(d.id)+' could not be opened.</div>';return}
+    var row=function(k,v){return v?'<b>'+k+'</b><span>'+esc(v)+'</span>':''};
+    h+='<div class="box it'+(done?' done':'')+'"><div>'+
+      '<h3>'+esc(d.company||"(name on card)")+(done?'<span class="tag tdone">Done</span>':'<span class="tag tnew">New</span>')+'</h3>'+
+      '<div class="when">Submitted '+esc(fmtWhen(d.submittedAt))+'</div>'+
+      '<div class="kv">'+row("Attn",d.attn)+row("Tel",d.tel)+row("Email",d.email)+row("Address",d.address)+row("Notes",d.notes)+'</div>'+
+      '<div class="acts"><button class="chip" data-copy="'+esc(d.id)+'">Copy details</button><label><input type="checkbox" data-done="'+esc(d.id)+'"'+(done?' checked':'')+'> Done (quotation made)</label></div>'+
+      '</div><div>'+(d.cardUrl?'<img class="cardimg" src="'+d.cardUrl+'" alt="Business card" data-zoom="1">':'<div class="nocard">No business card</div>')+'</div></div>';
+  });
+  $("list").innerHTML=h||'<div class="box empty">'+(ITEMS.length?"Nothing here.":"No submissions yet.")+'</div>';
+}
+document.querySelectorAll("[data-f]").forEach(function(b){b.addEventListener("click",function(){FILT=b.dataset.f;document.querySelectorAll("[data-f]").forEach(function(x){x.classList.toggle("on",x===b)});render()})});
+$("q").addEventListener("input",render);
+$("refresh").addEventListener("click",load);
+$("list").addEventListener("click",function(e){
+  var c=e.target.closest("[data-copy]");
+  if(c){var d=ITEMS.filter(function(x){return x.id===c.dataset.copy})[0];if(d&&navigator.clipboard)navigator.clipboard.writeText(text(d)).then(function(){c.textContent="Copied ✓";setTimeout(function(){c.textContent="Copy details"},1500)});return}
+  var z=e.target.closest("[data-zoom]");if(z){$("zimg").src=z.src;$("zoom").style.display="flex"}
+});
+$("zoom").addEventListener("click",function(){this.style.display="none"});
+var chain=Promise.resolve();
+$("list").addEventListener("change",function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.done)return;var id=t.dataset.done,v=t.checked;
+  chain=chain.then(function(){return saveStatus(id,v,3)}).then(function(){render()},function(x){t.checked=!v;setStatus("Could not save ("+((x&&x.code)||"error")+").")});
+});
+function saveStatus(id,v,tries){
+  return api(ST.t,INBOX,"GET","status.enc.json").then(getJson).then(function(cur){
+    var p=cur?decrypt(PW,JSON.parse(atob(cur.content.replace(/\s/g,"")))):Promise.resolve({});
+    return p.then(function(s){s=s||{};if(v)s[id]={done:true,at:new Date().toISOString()};else delete s[id];STATUS=s;
+      return encrypt(PW,s,cur?JSON.parse(atob(cur.content.replace(/\s/g,""))).salt:null).then(function(e){var b={message:"Update status",content:btoa(JSON.stringify(e))};if(cur)b.sha=cur.sha;return api(ST.t,INBOX,"PUT","status.enc.json",b)})});
+  }).then(function(r){if(r.ok)return;if((r.status===409||r.status===422)&&tries>0)return saveStatus(id,v,tries-1);throw {code:"github "+r.status}});
+}
+</script>
+</body>
+</html>

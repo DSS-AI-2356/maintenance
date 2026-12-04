@@ -276,7 +276,7 @@ function getBlob(){
 }
 var KC={};
 function ub64(a){var s="";for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
-function dkey(pw,salt,iter){var id=salt+"|"+iter;
+function dkey(pw,salt,iter){var id=pw.length+":"+pw+"|"+salt+"|"+iter;
   if(!KC[id])KC[id]=crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]).then(function(k){
     return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(salt),iterations:iter,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
   }).catch(function(e){delete KC[id];throw e});
