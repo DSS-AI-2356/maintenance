@@ -321,7 +321,7 @@ function saveRemote(c,n,tries){
 }
 function enableEdit(){
   dbr={doc:function(path){var c=path.slice(6);return {set:function(n){var p=chain.then(function(){return saveRemote(c,n,4)});chain=p.catch(function(){});return p}}}};
-  document.getElementById("edbtn").style.display="none";document.getElementById("edbox").style.display="none";
+  var eb=document.getElementById("edbtn");eb.textContent="Change token";eb.style.display="inline";document.getElementById("edbox").style.display="none";
   setStatus(document.getElementById("status").textContent.replace(" · read-only"," · Version, Remark and Grade can be edited"));
   render();
 }
