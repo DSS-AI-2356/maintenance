@@ -64,7 +64,7 @@ textarea{min-height:76px;resize:vertical}
 
 <div class="wrap" id="app" style="display:none">
   <h1>AI小妹</h1>
-  <p class="sub">Choose a package and fill in your company details to get a temporary quotation right away. You can upload your business card instead of typing.<br>选择配套，再上传名片或填写公司资料，马上就能看到临时报价单。</p>
+  <p class="sub">Choose a package and fill in your company details to get your quotation right away. You can upload your business card instead of typing.<br>选择配套，再上传名片或填写公司资料，马上就能看到报价单。</p>
   <form class="box" id="f" novalidate>
     <div id="pkgs" role="radiogroup" aria-label="Package 配套">
       <label>Choose a package 选择配套</label>
@@ -204,26 +204,24 @@ function drawQuote(q){return Promise.all([logoImg(q.ent),q.card?loadImg(q.card):
     x=c.getContext("2d");x.setTransform(S,0,0,S,0,0);x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle=x.strokeStyle="#000";x.textBaseline="alphabetic";
     var lh=logo?co.w*logo.height/logo.width:0;if(logo)x.drawImage(logo,L,34,co.w,lh);
     var X=L+co.w+10,y=44;font(13,1);tx(co.name,X,y);var nw=x.measureText(co.name).width;font(6.8);tx(co.reg,X+nw+5,y);font(7.2);co.lines.forEach(function(t){y+=8.8;tx(t,X,y)});
-    y=Math.max(y,34+lh)+8;ln(L,y,R,y);font(13,1);tx("TEMPORARY QUOTATION",W/2,y+18,"center");
+    y=Math.max(y,34+lh)+8;ln(L,y,R,y);font(13,1);tx("QUOTATION",W/2,y+18,"center");
     var top=y+30,cy=top+12;if(card){var k=Math.min(300/card.width,130/card.height);x.drawImage(card,L+8,top+6,card.width*k,card.height*k);cy=top+card.height*k+19}font(8.8);[q.company,q.attn,q.address].forEach(function(t){if(t)wrap(t,318).forEach(function(p){if(p){tx(p,L+4,cy);cy+=11.5}})});
     cy=Math.max(cy,top+78);if(q.tel||!card)tx("TEL :  "+(q.tel||""),L+4,cy+2);
     var b1=cy+8;[[L,top,1,1],[L+330,top,-1,1],[L,b1,1,-1],[L+330,b1,-1,-1]].forEach(function(k){ln(k[0],k[1],k[0]+k[2]*22,k[1]);ln(k[0],k[1],k[0],k[1]+k[3]*11)});
-    var ry=top+8;[["Reference No.",q.no],["Date",q.date],["Payment Term","C.O.D"],["Page","1 of 1"]].forEach(function(k,i){font(8.7,!i);tx(k[0],L+350,ry);tx(":  "+k[1],L+418,ry);ry+=13.5});
+    var ry=top+8;[["Quotation No.",q.no],["Date",q.date],["Payment Term","C.O.D"],["Page","1 of 1"]].forEach(function(k,i){font(8.7,!i);tx(k[0],L+350,ry);tx(":  "+k[1],L+418,ry);ry+=13.5});
     y=Math.max(b1+14,ry+4);font(8.6);tx("Thank you for your inquiry. We are pleased to submit our quote as follows:",L,y);
     y+=10;ln(L,y,R,y);ln(L,y+15,R,y+15);font(8.2);[[4,"Item"],[24,"Tax"],[52,"Description"],[360,"UOM"]].forEach(function(k){tx(k[1],L+k[0],y+11)});tx("Qty",L+352,y+11,"right");tx("U/Price",L+440,y+11,"right");tx("Total (RM)",R-4,y+11,"right");
     y+=29;q.lines.forEach(function(l,i){font(8.5);tx((i+1)+".",L+4,y);tx(l.t,L+24,y);tx(String(l.q),L+352,y,"right");tx(l.u==="MONTH"?"Month":l.u,L+360,y);tx(money(l.p),L+440,y,"right");tx(money(l.q*l.p),R-4,y,"right");
       wrap(l.d,282).forEach(function(t){tx(t,L+52,y);y+=11});font(7.7);y-=1;wrap(l.f.replace(/ {2,}/g," "),276).forEach(function(t){tx(t,L+56,y);y+=9.4});y+=8});
     var f=Math.max(y+6,H-190);if(f+170>H)return Math.ceil(f+190);
     ln(L,f,R,f);font(7.8);var ny=f+12;wrap("Prices are subjected to change without prior notice. We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.",275).forEach(function(t){tx(t,L,ny);ny+=9.6});
-    ny+=5;font(8,1);wrap("This is a temporary quotation for reference only. Our official quotation will be issued upon confirmation.",275).forEach(function(t){tx(t,L,ny);ny+=10});
-    wrap("此为临时报价，仅供参考；确认后我们会发出正式报价单。",275).forEach(function(t){tx(t,L,ny);ny+=11});
     var ty=f+13;[["Sub Total (Excluding Tax)",q.ex],["Service Tax @ 8% on "+money(q.ex),q.sst],["Final Total (Inclusive of Tax)",q.total]].forEach(function(k){font(8.5,1);tx(k[0],R-86,ty,"right");x.lineWidth=.6;x.strokeRect(R-80,ty-9,80,13);tx(money(k[1]),R-3,ty,"right");ty+=17});
     font(8.8,1);tx(co.name,L,f+110);font(7.6);tx("This is a computer generated document no signature is required",L,f+124);return 0}
   for(var i=0;i<3;i++){c.width=Math.round(W*S);c.height=Math.round(H*S);var need=paint();if(!need)break;H=need}
   return new Promise(function(ok,no){c.toBlob(function(b){b?ok(b):no({code:"image"})},"image/png")})})}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
 function showTemp(q,el){el.innerHTML="Preparing your quotation… 报价单生成中…";return drawQuote(q).then(function(b){var u=URL.createObjectURL(b);
-  el.innerHTML='<b>Your temporary quotation 您的临时报价单</b><div>Total 总数: RM '+money(q.total)+' (incl. SST)</div><a href="'+u+'" target="_blank" rel="noopener"><img class="tqi" src="'+u+'" alt="Temporary quotation '+esc(q.no)+'"></a><a class="btn" style="display:inline-block;text-decoration:none" href="'+u+'" download="'+esc(q.no)+'.png">⬇ Download image 下载图片</a><div class="foot">On a phone you can also press and hold the picture to save it. 手机也可以长按图片保存。</div>'})
+  el.innerHTML='<b>Your quotation 您的报价单</b><div>Total 总数: RM '+money(q.total)+' (incl. SST)</div><a href="'+u+'" target="_blank" rel="noopener"><img class="tqi" src="'+u+'" alt="Quotation '+esc(q.no)+'"></a><a class="btn" style="display:inline-block;text-decoration:none" href="'+u+'" download="'+esc(q.no)+'.png">⬇ Download image 下载图片</a><div class="foot">On a phone you can also press and hold the picture to save it. 手机也可以长按图片保存。</div>'})
   .catch(function(){el.innerHTML='<span class="err">The picture could not be made on this device. Please open your personal link again. 无法生成图片，请重新打开专属链接。</span>'})}
 function aesKey(dl,use){return crypto.subtle.importKey("raw",b64url(dl),"AES-GCM",false,[use])}
 /* save; several people submitting at the same second make GitHub answer 409, so wait a little and try again */
