@@ -164,7 +164,7 @@ function logoImg(ent){if(LOGO[ent])return Promise.resolve(LOGO[ent]);
   return inbox("tools/assets/"+CO[ent].logo).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(ok,no){var i=new Image();i.onload=function(){LOGO[ent]=i;ok(i)};i.onerror=no;i.src=URL.createObjectURL(new Blob([b],{type:"image/png"}))})}).catch(function(){return null})}
 /* q = {no,date,ent,company,attn,address,tel,lines,ex,sst,total} -> PNG blob (A4 proportions, longer only if the text needs it) */
 function drawQuote(q){return Promise.all([logoImg(q.ent),q.card?loadImg(q.card):null]).then(function(im){var logo=im[0],card=im[1];
-  var co=CO[q.ent],W=595,H=842,L=34,R=W-34,S=2.6,FF='Arial,Helvetica,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif',c=document.createElement("canvas"),x;
+  var co=CO[q.ent],W=595,H=842,L=34,R=W-34,S=2.6,FF='Tahoma,"DejaVu Sans",Verdana,Arial,Helvetica,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif',c=document.createElement("canvas"),x;
   function font(z,b){x.font=(b?"bold ":"")+z+"px "+FF}
   function tx(t,X,Y,al){x.textAlign=al||"left";x.fillText(t,X,Y)}
   function ln(a,b,d,e,w){x.lineWidth=w||.8;x.beginPath();x.moveTo(a,b);x.lineTo(d,e);x.stroke()}
@@ -179,16 +179,21 @@ function drawQuote(q){return Promise.all([logoImg(q.ent),q.card?loadImg(q.card):
     var X=L+co.w+10,y=44;font(13,1);tx(co.name,X,y);var nw=x.measureText(co.name).width;font(6.8);tx(co.reg,X+nw+5,y);font(7.2);co.lines.forEach(function(t){y+=8.8;tx(t,X,y)});
     y=Math.max(y,34+lh)+8;ln(L,y,R,y);font(13,1);tx("QUOTATION",W/2,y+18,"center");
     var top=y+30,cy=top+12;if(card){var k=Math.min(300/card.width,130/card.height);x.drawImage(card,L+8,top+6,card.width*k,card.height*k);cy=top+card.height*k+19}font(8.8);[q.company,q.attn,q.address].forEach(function(t){if(t)wrap(t,318).forEach(function(p){if(p){tx(p,L+4,cy);cy+=11.5}})});
-    cy=Math.max(cy,top+78);if(q.tel||!card)tx("TEL :  "+(q.tel||""),L+4,cy+2);
+    cy=Math.max(cy,top+78);if(q.tel||!card)tx("TEL :  "+(q.tel||""),L+4,cy+2);if(!card)tx("FAX :",L+174,cy+2);
     var b1=cy+8;[[L,top,1,1],[L+330,top,-1,1],[L,b1,1,-1],[L+330,b1,-1,-1]].forEach(function(k){ln(k[0],k[1],k[0]+k[2]*22,k[1]);ln(k[0],k[1],k[0],k[1]+k[3]*11)});
     var ry=top+8;[["Quotation No.",q.no],["Date",q.date],["Payment Term","C.O.D"],["Page","1 of 1"]].forEach(function(k,i){font(8.7,!i);tx(k[0],L+350,ry);tx(":  "+k[1],L+418,ry);ry+=13.5});
     y=Math.max(b1+14,ry+4);font(8.6);tx("Thank you for your inquiry. We are pleased to submit our quote as follows:",L,y);
-    y+=10;ln(L,y,R,y);ln(L,y+15,R,y+15);font(8.2);[[4,"Item"],[24,"Tax"],[52,"Description"],[360,"UOM"]].forEach(function(k){tx(k[1],L+k[0],y+11)});tx("Qty",L+352,y+11,"right");tx("U/Price",L+440,y+11,"right");tx("Total (RM)",R-4,y+11,"right");
-    y+=29;q.lines.forEach(function(l,i){font(8.5);tx((i+1)+".",L+4,y);tx(l.t,L+24,y);tx(String(l.q),L+352,y,"right");tx(l.u==="MONTH"?"Month":l.u,L+360,y);tx(money(l.p),L+440,y,"right");tx(money(l.q*l.p),R-4,y,"right");
-      wrap(l.d,282).forEach(function(t){tx(t,L+52,y);y+=11});font(7.7);y-=1;l.f.replace(/ {2,}/g," ").split("\n").forEach(function(g){var b=/^- /.test(g);wrap(b?g.slice(2):g,b?270:276).forEach(function(t,i){if(b&&!i)tx("-",L+56,y);tx(t,L+(b?62:56),y);y+=9.4})});y+=8});
+    /* same columns as the AutoCount layout: unit price before SST, line total with SST */
+    var inc=function(v){return Math.round(v*108)/100},cQ=L+335,cU=L+390,cP=L+462;
+    y+=10;ln(L,y,R,y);font(8.6);tx("Item",L+12,y+12);tx("Description",L+150,y+12,"center");tx("Qty",cQ,y+12,"center");tx("UOM",cU,y+12,"center");tx("U/ Price",cP,y+12,"right");tx("Total",R-4,y+12,"right");tx("RM",cP,y+26,"right");tx("RM",R-4,y+26,"right");ln(L,y+32,R,y+32);
+    y+=45;q.lines.forEach(function(l,i){font(8.6);tx((i+1)+".",L+26,y,"right");tx(String(l.q),cQ,y,"center");tx(l.u,cU,y,"center");tx(money(l.p),cP,y,"right");tx(money(inc(l.q*l.p)),R-4,y,"right");
+      wrap(l.d,265).forEach(function(t){tx(t,L+38,y);y+=11.5});font(7.6);
+      l.f.split("\n").forEach(function(g){var m=g.match(/^([•-]) (.*)$/),c2=/^ {2}/.test(g),t0=(m?m[2]:g).replace(/ {2,}/g," ").trim(),ind=m||c2?7:0;if(!t0){y+=8;return}
+        wrap(t0,262-ind).forEach(function(t,k){if(m&&!k)tx(m[1],L+38,y);tx(t,L+38+ind,y);y+=9.8})});y+=7});
     var f=Math.max(y+6,H-190);if(f+170>H)return Math.ceil(f+190);
-    ln(L,f,R,f);font(7.8);var ny=f+12;wrap("Prices are subjected to change without prior notice. We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.",275).forEach(function(t){tx(t,L,ny);ny+=9.6});
-    var ty=f+13;[["Sub Total (Excluding Tax)",q.ex],["Service Tax @ 8% on "+money(q.ex),q.sst],["Final Total (Inclusive of Tax)",q.total]].forEach(function(k){font(8.5,1);tx(k[0],R-86,ty,"right");x.lineWidth=.6;x.strokeRect(R-80,ty-9,80,13);tx(money(k[1]),R-3,ty,"right");ty+=17});
+    ln(L,f,R,f);font(8.8,1);["Validity","Delivery Term"].forEach(function(t,i){tx(t,L,f+14+i*16);tx(":",L+82,f+14+i*16)});
+    tx("Total",R-92,f+14,"right");x.lineWidth=.7;x.strokeRect(R-82,f+4,80,14);font(9.5,1);tx(money(q.total),R-5,f+14.5,"right");
+    font(7.4);var ny=f+52;wrap("Prices are subjected to change without prior notice. We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.",330).forEach(function(t){tx(t,L,ny);ny+=9.6});
     font(8.8,1);tx(co.name,L,f+110);font(7.6);tx("This is a computer generated document no signature is required",L,f+124);return 0}
   for(var i=0;i<3;i++){c.width=Math.round(W*S);c.height=Math.round(H*S);var need=paint();if(!need)break;H=need}
   return new Promise(function(ok,no){c.toBlob(function(b){b?ok(b):no({code:"image"})},"image/png")})})}
