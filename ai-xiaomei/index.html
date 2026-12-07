@@ -42,6 +42,10 @@ textarea{min-height:76px;resize:vertical}
 .gate form{display:flex;gap:8px}
 .done{text-align:center;padding:30px 18px}
 .done b{display:block;font-size:20px;color:var(--ok);margin-bottom:6px}
+.pk{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:400;font-size:14px;cursor:pointer}
+.pk input,#pusers{width:auto}.pk input{margin-top:4px}.pk b{display:block}.pk:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#pext{display:none;font-size:14px}#pusers{width:90px}.rq{display:none;color:var(--red)}
+.tqi{display:block;width:100%;margin:14px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
 .foot{margin-top:14px;font-size:12px;color:var(--muted)}
 .lk{margin-top:18px;text-align:left;font-size:13px;color:var(--muted);display:grid;gap:8px}
 .lk input{font-size:13px}
@@ -59,8 +63,17 @@ textarea{min-height:76px;resize:vertical}
 
 <div class="wrap" id="app" style="display:none">
   <h1>AI小妹</h1>
-  <p class="sub">Please fill in your company details, or simply upload your business card.<br>请填写贵公司资料，或直接上传名片。</p>
+  <p class="sub">Choose a package and fill in your company details to get a temporary quotation right away.<br>选择配套并填写公司资料，马上就能看到临时报价单。</p>
   <form class="box" id="f" novalidate>
+    <div id="pkgs" role="radiogroup" aria-label="Package 配套">
+      <label>Choose a package 选择配套</label>
+      <label class="pk"><input type="radio" name="pkg" value="inistate-read"><span><b>A · Inistate AutoCount MCP (Read)</b>RM99 / month 每月 · 6 months 个月</span></label>
+      <label class="pk"><input type="radio" name="pkg" value="inistate-rw"><span><b>B · Inistate AutoCount MCP (Read + Write)</b>RM199 / month 每月 · 6 months 个月</span></label>
+      <label class="pk"><input type="radio" name="pkg" value="other"><span><b>Others / not sure 其他／还不确定</b>Our team will prepare the quotation. 由我们的团队准备报价。</span></label>
+      <div id="pext"><label for="pusers">Additional users 额外用户 <small>(RM30 / user / month · 第一位用户已包括)</small></label>
+        <input id="pusers" type="number" inputmode="numeric" min="0" max="50" value="0">
+        <div style="margin-top:8px">Activation (one-time) 一次性安装费: RM499<br><span id="ptot"></span></div></div>
+    </div>
     <label>Business card 名片 <small>(optional · 可选)</small></label>
     <div class="pick">
       <button type="button" class="btn" id="bcam">📷 Take photo 拍照</button>
@@ -70,13 +83,13 @@ textarea{min-height:76px;resize:vertical}
     <input type="file" id="card" accept="image/*" style="display:none">
     <input type="file" id="cardcam" accept="image/*" capture="environment" style="display:none">
     <div class="or">and / or · 和／或</div>
-    <label for="company">Company name 公司名称</label>
+    <label for="company">Company name 公司名称 <span class="rq">*</span></label>
     <input id="company" maxlength="100" autocomplete="organization">
-    <label for="address">Address 地址</label>
+    <label for="address">Address 地址 <span class="rq">* (with postcode 请写邮编)</span></label>
     <textarea id="address" maxlength="300" autocomplete="street-address"></textarea>
     <div class="row">
       <div><label for="attn">Attn. 联络人</label><input id="attn" maxlength="60" autocomplete="name"></div>
-      <div><label for="tel">Tel 电话</label><input id="tel" maxlength="30" type="tel" autocomplete="tel"></div>
+      <div><label for="tel">Tel 电话 <span class="rq">*</span></label><input id="tel" maxlength="30" type="tel" autocomplete="tel"></div>
     </div>
     <label for="email">Email 电邮</label>
     <input id="email" maxlength="120" type="email" autocomplete="email">
@@ -87,9 +100,10 @@ textarea{min-height:76px;resize:vertical}
     <div class="foot">Your details are encrypted and only seen by our team. 您的资料经过加密，只有我们的团队能看到。</div>
   </form>
   <div class="box done" id="thanks" style="display:none">
-    <b>Thank you! 谢谢！</b>
-    We have received your details and will prepare your quotation soon.<br>我们已收到您的资料，会尽快准备报价单。
-    <div class="lk"><div><b style="font-size:14px;color:var(--text);display:inline">Your personal link 您的专属链接</b><br>Open it later to download your quotation. Please save it. 稍后用这个链接下载报价单，请保存好。</div>
+    <div id="tmsg"><b>Thank you! 谢谢！</b>
+    We have received your details and will prepare your quotation soon.<br>我们已收到您的资料，会尽快准备报价单。</div>
+    <div id="tq"></div>
+    <div class="lk"><div><b style="font-size:14px;color:var(--text);display:inline">Your personal link 您的专属链接</b><br>Open it any time to see your quotation. Please save it. 随时可用这个链接查看报价单，请保存好。</div>
     <input id="mylink" readonly><button class="btn" type="button" id="copylink">Copy link 复制链接</button></div>
     <div style="margin-top:16px"><button class="btn ghost" id="again" type="button">Submit another · 再提交一份</button></div>
   </div>
@@ -130,6 +144,83 @@ function unlock(pw,silent){
 }
 $("gform").addEventListener("submit",function(e){e.preventDefault();var v=$("gpw").value;if(v)unlock(v,false)});
 try{var sp=sessionStorage.getItem("xmpw");if(sp)unlock(sp,true)}catch(e){}
+
+/* same rules as tools/qt_render.py route(): DAIT = Kedah + Perlis; DP = KL, Selangor, N. Sembilan, Melaka, Johor; DSS = the rest */
+function routeAddr(a){a=" "+(a||"").toLowerCase().replace(/\n/g," ")+" ";var m=a.match(/(^|\D)(\d{5})(?!\d)/g);
+  if(m){var p=parseInt(m[m.length-1].replace(/\D/g,""),10);
+    if(p>=1000&&p<=2999||p>=5000&&p<=9999)return "DAIT";
+    if(p>=40000&&p<=48999||p>=50000&&p<=60999||p>=63000&&p<=68999||p>=70000&&p<=73999||p>=75000&&p<=86999)return "DP";return "DSS"}
+  if(/ kl |k\.l\./.test(a))return "DP";
+  var W=[["DAIT",["kedah","sungai petani","sg. petani","sg petani","alor setar","alor star","kulim","langkawi","jitra","gurun","baling","pendang","perlis","kangar","arau","padang besar"]],
+    ["DP",["kuala lumpur","wilayah persekutuan","selangor","petaling jaya","shah alam","puchong","subang","klang","cheras","kajang","bangi","cyberjaya","seri kembangan","sri kembangan","rawang","ampang","damansara","sepang","selayang","gombak","melaka","malacca","johor","batu pahat","muar","kluang","skudai","seremban","negeri sembilan","nilai","port dickson"]],
+    ["DSS",["penang","pulau pinang","p. pinang","bukit mertajam","butterworth","george town","georgetown","bayan lepas","seberang","nibong tebal","simpang ampat","perak","ipoh","taiping","pahang","kuantan","terengganu","kelantan","kota bharu","sabah","sarawak","kuching","kota kinabalu","labuan","putrajaya"]]];
+  for(var i=0;i<W.length;i++)for(var j=0;j<W[i][1].length;j++)if(a.indexOf(W[i][1][j])>-1)return W[i][0];return ""}
+
+/* ---- temporary quotation: built and drawn in the browser, nothing goes to AutoCount ----
+   wording and prices: tools/packages.json in the inbox repo (same source as the official quotation); letterheads as in tools/qt_render.py */
+var MONTHS=6,PK=null,LOGO={},CO={
+ DSS:{logo:"dss_logo.png",w:52,name:"DSS Business Solution Sdn. Bhd.",reg:"(ROC : 965062-U / 201101036928)",lines:["No. 2356, Jln Permai Utama 1, Pusat Perniagaan Permai Utama, 14000 Bukit Mertajam, Penang, Malaysia.","Tel +604-510 1530     Fax 1700-81-0072     www.dss.com.my","SST No. : P13-2002-32000003     Tin No : C22464891080"]},
+ DAIT:{logo:"dait_logo.png",w:80,name:"DA IT Solution Sdn. Bhd.",reg:"(201601006367) (1177295-V)",lines:["SP Office : 11C, Lorong BLM 1/5, Bandar Laguna Merbok, 08000 Sungai Petani, Kedah.","AS Office : 9,Tingkat Satu,Kompleks Perniagaan Gunung Inas,Lebuhraya Sultanah Bahiyah,05400 Alor Setar,Kedah","Tel: 016-664 4222   Fax: 1700-81-0072   Support : 1700-81-7975   SST No. : K11-2410-32000002","Email : an@dait-solution.com"]},
+ DP:{logo:"dp_logo.png",w:46,name:"DP BUSINESS INFOTECH SDN BHD",reg:"(BRN: 201901015251 SST: W10-2503-32000069)",lines:["Suite 6.12, I-01-05, 5th Flr, Blk I, Setiawalk, Persiaran Wawasan, Pusat Bandar Puchong,","47160 Puchong, Selangor Darul Ehsan","E: account@dpinfotech.com.my  |  Tel: 012-511 7975  |  Support : 1700-81-7975","Penang Office : 04-510 1530     Sg. Petani Office : 04-446 5763"]}};
+function inbox(path){return fetch("https://api.github.com/repos/"+INBOX+"/contents/"+path,{cache:"no-store",headers:{"Authorization":"Bearer "+CFG.t,"Accept":"application/vnd.github.raw+json"}})}
+function loadPk(){if(PK)return Promise.resolve(PK);return inbox("tools/packages.json").then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(p){PK=p;return p})}
+function money(v){return Number(v).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function pkgOf(){var r=document.querySelector('input[name="pkg"]:checked');return r?r.value:""}
+function usersOf(){var n=parseInt($("pusers").value,10);return isNaN(n)?0:Math.min(50,Math.max(0,n))}
+/* same result as tools/qt_build.py for one package */
+function buildLines(p,pk,users,ws){
+  var cp=function(o){return {code:o["Item Code"],d:o.Description,f:o["Further Description"],q:o.Qty,u:o.UOM,p:o["Unit Price"],t:o["Tax Code"]}};
+  var a=cp(p[pk].lines[0]),s=cp(p[pk].lines[1]),L=[a,s];s.q=MONTHS;
+  if(users){var u=cp(p["inistate-read"].extra_user);u.q=MONTHS*users;u.f=u.f.replace("{users}",users).replace("{s}",users>1?"s":"").replace("6 months",MONTHS+" months");L.push(u)}
+  L.forEach(function(l){l.f=l.f.split("{workspace}").join(ws)});return L}
+function totals(L){var ex=L.reduce(function(a,l){return a+l.q*l.p},0),sst=Math.round(ex*8)/100;return {ex:ex,sst:sst,total:Math.round((ex+sst)*100)/100}}
+function pkgChanged(){var k=pkgOf(),on=k&&k!=="other";$("pext").style.display=on?"block":"none";$("sbtn").textContent=on?"Get quotation 马上看报价":"Submit 提交";
+  document.querySelectorAll(".rq").forEach(function(x){x.style.display=on?"inline":"none"});if(!on)return;
+  loadPk().then(function(p){if(pkgOf()!==k)return;var t=totals(buildLines(p,k,usersOf(),""));$("ptot").innerHTML="RM "+money(t.ex)+" + SST 8% RM "+money(t.sst)+" = <b>RM "+money(t.total)+"</b>"}).catch(function(){$("ptot").textContent=""})}
+$("pkgs").addEventListener("input",pkgChanged);
+function logoImg(ent){if(LOGO[ent])return Promise.resolve(LOGO[ent]);
+  return inbox("tools/assets/"+CO[ent].logo).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(ok,no){var i=new Image();i.onload=function(){LOGO[ent]=i;ok(i)};i.onerror=no;i.src=URL.createObjectURL(new Blob([b],{type:"image/png"}))})}).catch(function(){return null})}
+/* q = {no,date,ent,company,attn,address,tel,lines,ex,sst,total} -> PNG blob (A4 proportions, longer only if the text needs it) */
+function drawQuote(q){return logoImg(q.ent).then(function(logo){
+  var co=CO[q.ent],W=595,H=842,L=34,R=W-34,S=2.6,FF='Arial,Helvetica,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif',c=document.createElement("canvas"),x;
+  function font(z,b){x.font=(b?"bold ":"")+z+"px "+FF}
+  function tx(t,X,Y,al){x.textAlign=al||"left";x.fillText(t,X,Y)}
+  function ln(a,b,d,e,w){x.lineWidth=w||.8;x.beginPath();x.moveTo(a,b);x.lineTo(d,e);x.stroke()}
+  function wrap(t,w){var out=[];String(t||"").split("\n").forEach(function(p){var cur="";(p.match(/[⺀-￿]|[^\s⺀-￿]+\s*|\s+/g)||[""]).forEach(function(k){
+      if(x.measureText((cur+k).trimEnd()).width<=w){cur+=k;return}
+      if(cur){out.push(cur.trimEnd());cur=""}
+      while(x.measureText(k.trimEnd()).width>w){var n=k.length;while(n>1&&x.measureText(k.slice(0,n)).width>w)n--;out.push(k.slice(0,n));k=k.slice(n)}
+      cur=k});out.push(cur.trimEnd())});return out}
+  function paint(){
+    x=c.getContext("2d");x.setTransform(S,0,0,S,0,0);x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle=x.strokeStyle="#000";x.textBaseline="alphabetic";
+    var lh=logo?co.w*logo.height/logo.width:0;if(logo)x.drawImage(logo,L,34,co.w,lh);
+    var X=L+co.w+10,y=44;font(13,1);tx(co.name,X,y);var nw=x.measureText(co.name).width;font(6.8);tx(co.reg,X+nw+5,y);font(7.2);co.lines.forEach(function(t){y+=8.8;tx(t,X,y)});
+    y=Math.max(y,34+lh)+8;ln(L,y,R,y);font(13,1);tx("TEMPORARY QUOTATION",W/2,y+18,"center");
+    var top=y+30,cy=top+12;font(8.8);[q.company,q.attn,q.address].forEach(function(t){if(t)wrap(t,318).forEach(function(p){if(p){tx(p,L+4,cy);cy+=11.5}})});
+    cy=Math.max(cy,top+78);tx("TEL :  "+(q.tel||""),L+4,cy+2);
+    var b1=cy+8;[[L,top,1,1],[L+330,top,-1,1],[L,b1,1,-1],[L+330,b1,-1,-1]].forEach(function(k){ln(k[0],k[1],k[0]+k[2]*22,k[1]);ln(k[0],k[1],k[0],k[1]+k[3]*11)});
+    var ry=top+8;[["Reference No.",q.no],["Date",q.date],["Payment Term","C.O.D"],["Page","1 of 1"]].forEach(function(k,i){font(8.7,!i);tx(k[0],L+350,ry);tx(":  "+k[1],L+418,ry);ry+=13.5});
+    y=Math.max(b1+14,ry+4);font(8.6);tx("Thank you for your inquiry. We are pleased to submit our quote as follows:",L,y);
+    y+=10;ln(L,y,R,y);ln(L,y+15,R,y+15);font(8.2);[[4,"Item"],[24,"Tax"],[52,"Description"],[360,"UOM"]].forEach(function(k){tx(k[1],L+k[0],y+11)});tx("Qty",L+352,y+11,"right");tx("U/Price",L+440,y+11,"right");tx("Total (RM)",R-4,y+11,"right");
+    y+=29;q.lines.forEach(function(l,i){font(8.5);tx((i+1)+".",L+4,y);tx(l.t,L+24,y);tx(String(l.q),L+352,y,"right");tx(l.u==="MONTH"?"Month":l.u,L+360,y);tx(money(l.p),L+440,y,"right");tx(money(l.q*l.p),R-4,y,"right");
+      wrap(l.d,282).forEach(function(t){tx(t,L+52,y);y+=11});font(7.7);y-=1;wrap(l.f.replace(/ {2,}/g," "),276).forEach(function(t){tx(t,L+56,y);y+=9.4});y+=8});
+    var f=Math.max(y+6,H-190);if(f+170>H)return Math.ceil(f+190);
+    ln(L,f,R,f);font(7.8);var ny=f+12;wrap("Prices are subjected to change without prior notice. We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.",275).forEach(function(t){tx(t,L,ny);ny+=9.6});
+    ny+=5;font(8,1);wrap("This is a temporary quotation for reference only. Our official quotation will be issued upon confirmation.",275).forEach(function(t){tx(t,L,ny);ny+=10});
+    wrap("此为临时报价，仅供参考；确认后我们会发出正式报价单。",275).forEach(function(t){tx(t,L,ny);ny+=11});
+    var ty=f+13;[["Sub Total (Excluding Tax)",q.ex],["Service Tax @ 8% on "+money(q.ex),q.sst],["Final Total (Inclusive of Tax)",q.total]].forEach(function(k){font(8.5,1);tx(k[0],R-86,ty,"right");x.lineWidth=.6;x.strokeRect(R-80,ty-9,80,13);tx(money(k[1]),R-3,ty,"right");ty+=17});
+    font(8.8,1);tx(co.name,L,f+110);font(7.6);tx("This is a computer generated document no signature is required",L,f+124);return 0}
+  for(var i=0;i<3;i++){c.width=Math.round(W*S);c.height=Math.round(H*S);var need=paint();if(!need)break;H=need}
+  return new Promise(function(ok,no){c.toBlob(function(b){b?ok(b):no({code:"image"})},"image/png")})})}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
+function showTemp(q,el){el.innerHTML="Preparing your quotation… 报价单生成中…";return drawQuote(q).then(function(b){var u=URL.createObjectURL(b);
+  el.innerHTML='<b>Your temporary quotation 您的临时报价单</b><div>Total 总数: RM '+money(q.total)+' (incl. SST)</div><a href="'+u+'" target="_blank" rel="noopener"><img class="tqi" src="'+u+'" alt="Temporary quotation '+esc(q.no)+'"></a><a class="btn" style="display:inline-block;text-decoration:none" href="'+u+'" download="'+esc(q.no)+'.png">⬇ Download image 下载图片</a><div class="foot">On a phone you can also press and hold the picture to save it. 手机也可以长按图片保存。</div>'})
+  .catch(function(){el.innerHTML='<span class="err">The picture could not be made on this device. Please open your personal link again. 无法生成图片，请重新打开专属链接。</span>'})}
+function aesKey(dl,use){return crypto.subtle.importKey("raw",b64url(dl),"AES-GCM",false,[use])}
+/* save; several people submitting at the same second make GitHub answer 409, so wait a little and try again */
+function save(id,body,n){var again=function(e){if(n>=6)throw e;return new Promise(function(ok){setTimeout(ok,500+Math.random()*1500*(n+1))}).then(function(){return save(id,body,n+1)})};
+  return fetch("https://api.github.com/repos/"+INBOX+"/contents/submissions/"+id+".json",{method:"PUT",headers:{"Authorization":"Bearer "+CFG.t,"Accept":"application/vnd.github+json","Content-Type":"application/json"},body:body})
+  .then(function(r){if(r.ok||(r.status===422&&n>0))return;if(r.status===409||r.status===429||r.status>=500)return again({code:r.status});throw {code:r.status,stop:1}},function(){return again({code:"network"})})}
 
 /* business card: shrink to max 1600px JPEG before encrypting */
 var MOBILE=window.matchMedia&&matchMedia("(pointer:coarse)").matches,STREAM=null;
@@ -185,15 +276,28 @@ $("f").addEventListener("submit",function(e){
   e.preventDefault();var m=$("fmsg");
   var dl=ub64url(crypto.getRandomValues(new Uint8Array(32)));
   var d={dl:dl,company:$("company").value.trim(),address:$("address").value.trim(),attn:$("attn").value.trim(),tel:$("tel").value.trim(),email:$("email").value.trim(),notes:$("notes").value.trim(),submittedAt:new Date().toISOString()};
+  var pk=pkgOf(),inst=pk&&pk!=="other",ent=inst?routeAddr(d.address):"",bad=function(t,f){m.className="msg err";m.textContent=t;if(f)$(f).focus()};
+  if(!pk)return bad("Please choose a package. 请选择配套。");
+  if(inst&&!d.company)return bad("Please type your company name. 请填写公司名称。","company");
+  if(inst&&!d.address)return bad("Please type your address. 请填写地址。","address");
+  if(inst&&!ent)return bad("Please add the postcode or state to the address. 请在地址加上邮编或州属。","address");
+  if(inst&&!d.tel)return bad("Please type your phone number. 请填写电话。","tel");
   if(!d.company&&!CARD){m.className="msg err";m.textContent="Please enter your company name or upload a business card. 请填写公司名称或上传名片。";return}
   if(d.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){m.className="msg err";m.textContent="Please check the email address. 请检查电邮地址。";return}
   $("sbtn").disabled=true;m.className="msg";m.textContent="Sending… 提交中…";
   var t=new Date(),id=t.getFullYear()+("0"+(t.getMonth()+1)).slice(-2)+("0"+t.getDate()).slice(-2)+"-"+("0"+t.getHours()).slice(-2)+("0"+t.getMinutes()).slice(-2)+("0"+t.getSeconds()).slice(-2)+"-"+ub64(crypto.getRandomValues(new Uint8Array(6))).replace(/[^A-Za-z0-9]/g,"x");
-  seal(d,CARD).then(function(o){
-    return fetch("https://api.github.com/repos/"+INBOX+"/contents/submissions/"+id+".json",{method:"PUT",headers:{"Authorization":"Bearer "+CFG.t,"Accept":"application/vnd.github+json","Content-Type":"application/json"},body:JSON.stringify({message:"New submission",content:btoa(JSON.stringify(o))})});
-  }).then(function(r){if(!r.ok)throw {code:r.status};
+  var q=null,ready=inst?loadPk().then(function(p){
+    var L=buildLines(p,pk,usersOf(),d.company+" AutoCount"),T=totals(L);
+    q={no:"TQ-"+id.slice(2,15),date:("0"+t.getDate()).slice(-2)+"/"+("0"+(t.getMonth()+1)).slice(-2)+"/"+t.getFullYear(),ent:ent,company:d.company,attn:d.attn,address:d.address,tel:d.tel,lines:L,ex:T.ex,sst:T.sst,total:T.total};
+    d.order={packages:[pk],readMonths:MONTHS,rwMonths:MONTHS,users:pk==="inistate-read"?usersOf():0,rwUsers:pk==="inistate-rw"?usersOf():0,workspace:""};
+    d.temp={no:q.no,total:"RM "+money(q.total),entity:ent}}):Promise.resolve();
+  ready.then(function(){return seal(d,CARD)}).then(function(o){
+    if(!q)return o;var iv=crypto.getRandomValues(new Uint8Array(12));
+    return aesKey(dl,"encrypt").then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(JSON.stringify(q)))}).then(function(ct){o.tq={iv:ub64(iv),data:ub64(ct)};return o});
+  }).then(function(o){return save(id,JSON.stringify({message:"New submission",content:btoa(JSON.stringify(o))}),0)}).then(function(){
     $("mylink").value=location.origin+location.pathname+"?id="+id+"#"+dl;
-    $("f").style.display="none";$("thanks").style.display="block";$("sbtn").disabled=false;m.textContent="";
+    $("tmsg").style.display=q?"none":"block";$("tq").innerHTML="";if(q)showTemp(q,$("tq"));
+    $("f").style.display="none";$("thanks").style.display="block";$("sbtn").disabled=false;m.textContent="";window.scrollTo(0,0);
   }).catch(function(x){$("sbtn").disabled=false;m.className="msg err";m.textContent="Could not send ("+((x&&x.code)||"network")+"). Please try again. 提交失败，请再试一次。"});
 });
 $("copylink").addEventListener("click",function(){var i=$("mylink"),b=this;i.select();
@@ -202,7 +306,9 @@ function showQuote(){
   var q=$("qbox");q.innerHTML="Loading… 载入中…";
   fetch("https://api.github.com/repos/"+INBOX+"/contents/quotes/"+QID+".json?t="+Date.now(),{cache:"no-store",headers:{"Authorization":"Bearer "+CFG.t,"Accept":"application/vnd.github.raw+json"}})
   .then(function(r){if(r.status===404)return null;if(!r.ok)throw {code:r.status};return r.json()}).then(function(o){
-    if(!o){q.innerHTML='<b style="color:var(--accent)">Your quotation is being prepared.<br>报价单准备中。</b>Please check this link again later. 请稍后再打开这个链接。';return}
+    if(!o)return inbox("submissions/"+QID+".json").then(function(r){if(r.status===404)return null;if(!r.ok)throw {code:r.status};return r.json()}).then(function(s){
+      if(s&&s.tq)return aesKey(QKEY,"decrypt").then(function(k){return crypto.subtle.decrypt({name:"AES-GCM",iv:b64(s.tq.iv)},k,b64(s.tq.data))}).then(function(x){return showTemp(JSON.parse(new TextDecoder().decode(x)),q)});
+      q.innerHTML='<b style="color:var(--accent)">Your quotation is being prepared.<br>报价单准备中。</b>Please check this link again later. 请稍后再打开这个链接。'});
     return crypto.subtle.importKey("raw",b64url(QKEY),"AES-GCM",false,["decrypt"]).then(function(k){
       return Promise.all([crypto.subtle.decrypt({name:"AES-GCM",iv:b64(o.miv)},k,b64(o.meta)),crypto.subtle.decrypt({name:"AES-GCM",iv:b64(o.iv)},k,b64(o.data))]);
     }).then(function(a){
@@ -218,7 +324,7 @@ function showQuote(){
 }
 $("again").addEventListener("click",function(){
   ["company","address","attn","tel","email","notes"].forEach(function(i){$(i).value=""});
-  CARD=null;$("drop").style.display="none";
+  CARD=null;$("drop").style.display="none";$("pusers").value=0;document.querySelectorAll('input[name="pkg"]').forEach(function(r){r.checked=false});pkgChanged();$("tq").innerHTML="";
   $("thanks").style.display="none";$("f").style.display="block";
 });
 </script>

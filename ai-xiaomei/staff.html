@@ -218,8 +218,12 @@ function routeAddr(a){a=" "+(a||"").toLowerCase().replace(/\n/g," ")+" ";var m=a
     ["DSS",["penang","pulau pinang","p. pinang","bukit mertajam","butterworth","george town","georgetown","bayan lepas","seberang","nibong tebal","simpang ampat","perak","ipoh","taiping","pahang","kuantan","terengganu","kelantan","kota bharu","sabah","sarawak","kuching","kota kinabalu","labuan","putrajaya"]]];
   for(var i=0;i<W.length;i++)for(var j=0;j<W[i][1].length;j++)if(a.indexOf(W[i][1][j])>-1)return W[i][0];return ""}
 function autoLabel(addr,card){var r=routeAddr(addr);return r?"Auto — "+ENT[r]+" (from the address)":(card?"Auto — decide from the business card address":"Auto — address unclear, please choose")}
+/* d.order comes from the customer's browser: keep only known packages and whole numbers */
+function cleanOrder(o){if(!o||!Array.isArray(o.packages))return null;var n=function(x,lo,hi,dv){x=parseInt(x,10);return isNaN(x)?dv:Math.min(hi,Math.max(lo,x))},p=["inistate-read","inistate-rw"].filter(function(k){return o.packages.indexOf(k)>-1});
+  return p.length?{packages:p,readMonths:n(o.readMonths,1,60,6),rwMonths:n(o.rwMonths,1,60,6),users:n(o.users,0,50,0),rwUsers:n(o.rwUsers,0,50,0),workspace:String(o.workspace||"").slice(0,80)}:null}
+function pkgText(o){o=cleanOrder(o);if(!o||!Array.isArray(o.packages))return "";return o.packages.map(function(p){var a=p==="inistate-read",u=parseInt(a?o.users:o.rwUsers,10)||0;return (a?"A (Read) ":"B (Read + Write) ")+(parseInt(a?o.readMonths:o.rwMonths,10)||6)+" months"+(u?" + "+u+" additional user"+(u>1?"s":""):"")}).join(", ")}
 function cqForm(d0){var v=function(x){return esc(x||"")},r=d0.req&&d0.req.data,d={id:d0.id,cardUrl:d0.cardUrl,company:r?r.company:d0.company,attn:r?r.attn:d0.attn,tel:r?r.tel:d0.tel,email:r?r.email:d0.email,address:r?r.address:d0.address};
-  var o=(d0.req&&d0.req.data&&d0.req.data.order)||{packages:["inistate-read"],readMonths:6,rwMonths:6,users:0,rwUsers:0,workspace:""},has=function(k){return (o.packages||[]).indexOf(k)>-1};
+  var o=(d0.req&&d0.req.data&&d0.req.data.order)||cleanOrder(d0.order)||{packages:["inistate-read"],readMonths:6,rwMonths:6,users:0,rwUsers:0,workspace:""},has=function(k){return (o.packages||[]).indexOf(k)>-1};
   return '<div class="cq" id="cq">'+
   '<div class="pkg"><label class="pkc"><input type="checkbox" id="pk_a"'+(has("inistate-read")?' checked':'')+'> <b>A · Inistate AutoCount MCP (Read)</b> — RM99 / month</label>'+
   '<div class="pkr">Months <input id="pk_am" type="number" min="1" max="60" value="'+(o.readMonths||6)+'"> · Additional users (RM30 / user / month) <input id="pk_u" type="number" min="0" max="50" value="'+(o.users||0)+'"></div>'+
@@ -266,7 +270,7 @@ function render(){
     h+='<div class="box it'+(done?' done':'')+'"><div>'+
       '<h3>'+esc(d.company||"(name on card)")+(done?'<span class="tag tdone">Done</span>':'<span class="tag tnew">New</span>')+'</h3>'+
       '<div class="when">Submitted '+esc(fmtWhen(d.submittedAt))+'</div>'+
-      '<div class="kv">'+row("Attn",d.attn)+row("Tel",d.tel)+row("Email",d.email)+row("Address",d.address)+row("Notes",d.notes)+'</div>'+
+      '<div class="kv">'+row("Attn",d.attn)+row("Tel",d.tel)+row("Email",d.email)+row("Address",d.address)+row("Package",pkgText(d.order))+row("Temporary quotation",d.temp?d.temp.no+" · "+d.temp.total+" (the customer already has the picture)":"")+row("Notes",d.notes)+'</div>'+
       (d.quote?'<div class="qt">📄 Quotation <b>'+esc(d.quote.docNo||"")+'</b>'+(d.quote.autocount?' (AutoCount '+esc(d.quote.autocount)+')':'')+(d.quote.entity?' · '+esc(ENT[d.quote.entity]||d.quote.entity):'')+' uploaded'+(d.quote.total?' · '+esc(d.quote.total):'')+' — the customer can download it with their link.</div>':d.quoteErr?'<div class="qt">Quotation file could not be read.</div>':'')+
       (!d.quote&&d.req?(d.req.state==="failed"?'<div class="qt qbad">⚠ Could not create the quotation: '+esc(d.req.note||"see the run log")+'. Check the details and press Retry.</div>':'<div class="qt qwait">⏳ Quotation requested'+(d.req.data&&d.req.data.fromCard?' (blank details will be read from the business card)':'')+' — the automatic run will create it in AutoCount and upload it here (usually within the hour).</div>'):'')+
       (OPEN===d.id?cqForm(d):'')+
