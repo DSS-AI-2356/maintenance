@@ -44,7 +44,7 @@ textarea{min-height:76px;resize:vertical}
 .done b{display:block;font-size:20px;color:var(--ok);margin-bottom:6px}
 .pk{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:400;font-size:14px;cursor:pointer}
 .pk input,#pusers{width:auto}.pk input{margin-top:4px}.pk b{display:block}.pk:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
-#pext{display:none;font-size:14px}#pusers{width:90px}.rq{display:none;color:var(--red)}
+#pext{display:none;font-size:14px}#pusers{width:90px}.rq{color:var(--red)}
 .tqi{display:block;width:100%;margin:14px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
 .foot{margin-top:14px;font-size:12px;color:var(--muted)}
 .lk{margin-top:18px;text-align:left;font-size:13px;color:var(--muted);display:grid;gap:8px}
@@ -69,7 +69,6 @@ textarea{min-height:76px;resize:vertical}
       <label>Choose a package 选择配套</label>
       <label class="pk"><input type="radio" name="pkg" value="inistate-read"><span><b>A · Inistate AutoCount MCP (Read)</b>RM99 / month 每月 · 6 months 个月</span></label>
       <label class="pk"><input type="radio" name="pkg" value="inistate-rw"><span><b>B · Inistate AutoCount MCP (Read + Write)</b>RM199 / month 每月 · 6 months 个月</span></label>
-      <label class="pk"><input type="radio" name="pkg" value="other"><span><b>Others / not sure 其他／还不确定</b>Our team will prepare the quotation. 由我们的团队准备报价。</span></label>
       <div id="pext"><label for="pusers">Additional users 额外用户 <small>(RM30 / user / month · 第一位用户已包括)</small></label>
         <input id="pusers" type="number" inputmode="numeric" min="0" max="50" value="0">
         <div style="margin-top:8px">Activation (one-time) 一次性安装费: RM499<br><span id="ptot"></span></div></div>
@@ -82,7 +81,7 @@ textarea{min-height:76px;resize:vertical}
     <div class="drop" id="drop" style="display:none"><img id="prev" alt=""><span id="droptxt"></span><button type="button" class="x" id="clr" title="Remove">✕</button></div>
     <input type="file" id="card" accept="image/*" style="display:none">
     <input type="file" id="cardcam" accept="image/*" capture="environment" style="display:none">
-    <div class="or">and / or · 和／或</div>
+    <div class="or">Company details 公司资料</div>
     <label for="company">Company name 公司名称 <span class="rq">*</span></label>
     <input id="company" maxlength="100" autocomplete="organization">
     <label for="address">Address 地址 <span class="rq">* (with postcode 请写邮编)</span></label>
@@ -95,7 +94,7 @@ textarea{min-height:76px;resize:vertical}
     <input id="email" maxlength="120" type="email" autocomplete="email">
     <label for="notes">What would you like a quotation for? 需要报价的内容 <small>(optional · 可选)</small></label>
     <textarea id="notes" maxlength="600"></textarea>
-    <div style="margin-top:16px"><button class="btn" id="sbtn" type="submit">Submit 提交</button></div>
+    <div style="margin-top:16px"><button class="btn" id="sbtn" type="submit">Get quotation 马上看报价</button></div>
     <div id="fmsg" class="msg"></div>
     <div class="foot">Your details are encrypted and only seen by our team. 您的资料经过加密，只有我们的团队能看到。</div>
   </form>
@@ -174,8 +173,7 @@ function buildLines(p,pk,users,ws){
   if(users){var u=cp(p["inistate-read"].extra_user);u.q=MONTHS*users;u.f=u.f.replace("{users}",users).replace("{s}",users>1?"s":"").replace("6 months",MONTHS+" months");L.push(u)}
   L.forEach(function(l){l.f=l.f.split("{workspace}").join(ws)});return L}
 function totals(L){var ex=L.reduce(function(a,l){return a+l.q*l.p},0),sst=Math.round(ex*8)/100;return {ex:ex,sst:sst,total:Math.round((ex+sst)*100)/100}}
-function pkgChanged(){var k=pkgOf(),on=k&&k!=="other";$("pext").style.display=on?"block":"none";$("sbtn").textContent=on?"Get quotation 马上看报价":"Submit 提交";
-  document.querySelectorAll(".rq").forEach(function(x){x.style.display=on?"inline":"none"});if(!on)return;
+function pkgChanged(){var k=pkgOf(),on=!!k;$("pext").style.display=on?"block":"none";if(!on)return;
   loadPk().then(function(p){if(pkgOf()!==k)return;var t=totals(buildLines(p,k,usersOf(),""));$("ptot").innerHTML="RM "+money(t.ex)+" + SST 8% RM "+money(t.sst)+" = <b>RM "+money(t.total)+"</b>"}).catch(function(){$("ptot").textContent=""})}
 $("pkgs").addEventListener("input",pkgChanged);
 function logoImg(ent){if(LOGO[ent])return Promise.resolve(LOGO[ent]);
@@ -276,7 +274,7 @@ $("f").addEventListener("submit",function(e){
   e.preventDefault();var m=$("fmsg");
   var dl=ub64url(crypto.getRandomValues(new Uint8Array(32)));
   var d={dl:dl,company:$("company").value.trim(),address:$("address").value.trim(),attn:$("attn").value.trim(),tel:$("tel").value.trim(),email:$("email").value.trim(),notes:$("notes").value.trim(),submittedAt:new Date().toISOString()};
-  var pk=pkgOf(),inst=pk&&pk!=="other",ent=inst?routeAddr(d.address):"",bad=function(t,f){m.className="msg err";m.textContent=t;if(f)$(f).focus()};
+  var pk=pkgOf(),inst=!!pk,ent=inst?routeAddr(d.address):"",bad=function(t,f){m.className="msg err";m.textContent=t;if(f)$(f).focus()};
   if(!pk)return bad("Please choose a package. 请选择配套。");
   if(inst&&!d.company)return bad("Please type your company name. 请填写公司名称。","company");
   if(inst&&!d.address)return bad("Please type your address. 请填写地址。","address");
