@@ -44,6 +44,7 @@ textarea{min-height:76px;resize:vertical}
 .done b{display:block;font-size:20px;color:var(--ok);margin-bottom:6px}
 .pk{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-weight:400;font-size:14px;cursor:pointer}
 .pk input,#pusers{width:auto}.pk input{margin-top:4px}.pk b{display:block}.pk:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.mon{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mon .pk{margin:0}
 #pext{display:none;font-size:14px}#pusers{width:90px}.rq{color:var(--red)}
 .tqi{display:block;width:100%;margin:14px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
 .foot{margin-top:14px;font-size:12px;color:var(--muted)}
@@ -67,9 +68,11 @@ textarea{min-height:76px;resize:vertical}
   <form class="box" id="f" novalidate>
     <div id="pkgs" role="radiogroup" aria-label="Package 配套">
       <label>Choose a package 选择配套</label>
-      <label class="pk"><input type="radio" name="pkg" value="inistate-read"><span><b>A · Inistate AutoCount MCP (Read)</b>RM99 / month 每月 · 6 months 个月</span></label>
-      <label class="pk"><input type="radio" name="pkg" value="inistate-rw"><span><b>B · Inistate AutoCount MCP (Read + Write)</b>RM199 / month 每月 · 6 months 个月</span></label>
-      <div id="pext"><label for="pusers">Additional users 额外用户 <small>(RM30 / user / month · 第一位用户已包括)</small></label>
+      <label class="pk"><input type="radio" name="pkg" value="inistate-read"><span><b>A · Inistate AutoCount MCP (Read)</b>RM99 / month 每月</span></label>
+      <label class="pk"><input type="radio" name="pkg" value="inistate-rw"><span><b>B · Inistate AutoCount MCP (Read + Write)</b>RM199 / month 每月</span></label>
+      <div id="pext"><label>Subscription period 配套期限</label>
+        <div class="mon"><label class="pk"><input type="radio" name="mon" value="6" checked><span><b>6 months 个月</b></span></label><label class="pk"><input type="radio" name="mon" value="12"><span><b>12 months 个月</b></span></label></div>
+        <label for="pusers">Additional users 额外用户 <small>(RM30 / user / month · 第一位用户已包括)</small></label>
         <input id="pusers" type="number" inputmode="numeric" min="0" max="50" value="0">
         <div style="margin-top:8px">Activation (one-time) 一次性安装费: RM499<br><span id="ptot"></span></div></div>
     </div>
@@ -159,7 +162,7 @@ function routeAddr(a){a=" "+(a||"").toLowerCase().replace(/\n/g," ")+" ";var m=a
 
 /* ---- temporary quotation: built and drawn in the browser, nothing goes to AutoCount ----
    wording and prices: tools/packages.json in the inbox repo (same source as the official quotation); letterheads as in tools/qt_render.py */
-var MONTHS=6,PK=null,LOGO={},CO={
+var PK=null,LOGO={},CO={
  DSS:{logo:"dss_logo.png",w:52,name:"DSS Business Solution Sdn. Bhd.",reg:"(ROC : 965062-U / 201101036928)",lines:["No. 2356, Jln Permai Utama 1, Pusat Perniagaan Permai Utama, 14000 Bukit Mertajam, Penang, Malaysia.","Tel +604-510 1530     Fax 1700-81-0072     www.dss.com.my","SST No. : P13-2002-32000003     Tin No : C22464891080"]},
  DAIT:{logo:"dait_logo.png",w:80,name:"DA IT Solution Sdn. Bhd.",reg:"(201601006367) (1177295-V)",lines:["SP Office : 11C, Lorong BLM 1/5, Bandar Laguna Merbok, 08000 Sungai Petani, Kedah.","AS Office : 9,Tingkat Satu,Kompleks Perniagaan Gunung Inas,Lebuhraya Sultanah Bahiyah,05400 Alor Setar,Kedah","Tel: 016-664 4222   Fax: 1700-81-0072   Support : 1700-81-7975   SST No. : K11-2410-32000002","Email : an@dait-solution.com"]},
  DP:{logo:"dp_logo.png",w:46,name:"DP BUSINESS INFOTECH SDN BHD",reg:"(BRN: 201901015251 SST: W10-2503-32000069)",lines:["Suite 6.12, I-01-05, 5th Flr, Blk I, Setiawalk, Persiaran Wawasan, Pusat Bandar Puchong,","47160 Puchong, Selangor Darul Ehsan","E: account@dpinfotech.com.my  |  Tel: 012-511 7975  |  Support : 1700-81-7975","Penang Office : 04-510 1530     Sg. Petani Office : 04-446 5763"]}};
@@ -167,12 +170,13 @@ function inbox(path){return fetch("https://api.github.com/repos/"+INBOX+"/conten
 function loadPk(){if(PK)return Promise.resolve(PK);return inbox("tools/packages.json").then(function(r){if(!r.ok)throw {code:r.status};return r.json()}).then(function(p){PK=p;return p})}
 function money(v){return Number(v).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function pkgOf(){var r=document.querySelector('input[name="pkg"]:checked');return r?r.value:""}
+function monthsOf(){return document.querySelector('input[name="mon"]:checked').value==="12"?12:6}
 function usersOf(){var n=parseInt($("pusers").value,10);return isNaN(n)?0:Math.min(50,Math.max(0,n))}
 /* same result as tools/qt_build.py for one package */
-function buildLines(p,pk,users,ws){
+function buildLines(p,pk,users,ws,mon){
   var cp=function(o){return {code:o["Item Code"],d:o.Description,f:o["Further Description"],q:o.Qty,u:o.UOM,p:o["Unit Price"],t:o["Tax Code"]}};
-  var a=cp(p[pk].lines[0]),s=cp(p[pk].lines[1]),L=[a,s];s.q=MONTHS;
-  if(users){var u=cp(p["inistate-read"].extra_user);u.q=MONTHS*users;u.f=u.f.replace("{users}",users).replace("{s}",users>1?"s":"").replace("6 months",MONTHS+" months");L.push(u)}
+  var a=cp(p[pk].lines[0]),s=cp(p[pk].lines[1]),L=[a,s];s.q=mon;
+  if(users){var u=cp(p["inistate-read"].extra_user);u.q=mon*users;u.f=u.f.replace("{users}",users).replace("{s}",users>1?"s":"").replace("6 months",mon+" months");L.push(u)}
   L.forEach(function(l){l.f=l.f.split("{workspace}").join(ws)});return L}
 function totals(L){var ex=L.reduce(function(a,l){return a+l.q*l.p},0),sst=Math.round(ex*8)/100;return {ex:ex,sst:sst,total:Math.round((ex+sst)*100)/100}}
 function cardChanged(){var on=!!CARD;$("stbox").style.display=on?"block":"none";if(!on)$("state").value="";document.querySelectorAll(".rq").forEach(function(x){x.style.display=on?"none":"inline"});
@@ -181,7 +185,7 @@ function cardChanged(){var on=!!CARD;$("stbox").style.display=on?"block":"none";
 function loadImg(u){return new Promise(function(ok,no){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){no({code:"card"})};i.src=u})}
 function smallCard(){var u=URL.createObjectURL(new Blob([CARD],{type:"image/jpeg"}));return loadImg(u).then(function(i){var k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);return c.toDataURL("image/jpeg",.8)})}
 function pkgChanged(){var k=pkgOf(),on=!!k;$("pext").style.display=on?"block":"none";if(!on)return;
-  loadPk().then(function(p){if(pkgOf()!==k)return;var t=totals(buildLines(p,k,usersOf(),""));$("ptot").innerHTML="RM "+money(t.ex)+" + SST 8% RM "+money(t.sst)+" = <b>RM "+money(t.total)+"</b>"}).catch(function(){$("ptot").textContent=""})}
+  loadPk().then(function(p){if(pkgOf()!==k)return;var t=totals(buildLines(p,k,usersOf(),"",monthsOf()));$("ptot").innerHTML="RM "+money(t.ex)+" + SST 8% RM "+money(t.sst)+" = <b>RM "+money(t.total)+"</b>"}).catch(function(){$("ptot").textContent=""})}
 $("pkgs").addEventListener("input",pkgChanged);
 function logoImg(ent){if(LOGO[ent])return Promise.resolve(LOGO[ent]);
   return inbox("tools/assets/"+CO[ent].logo).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(ok,no){var i=new Image();i.onload=function(){LOGO[ent]=i;ok(i)};i.onerror=no;i.src=URL.createObjectURL(new Blob([b],{type:"image/png"}))})}).catch(function(){return null})}
@@ -294,9 +298,9 @@ $("f").addEventListener("submit",function(e){
   var t=new Date(),id=t.getFullYear()+("0"+(t.getMonth()+1)).slice(-2)+("0"+t.getDate()).slice(-2)+"-"+("0"+t.getHours()).slice(-2)+("0"+t.getMinutes()).slice(-2)+("0"+t.getSeconds()).slice(-2)+"-"+ub64(crypto.getRandomValues(new Uint8Array(6))).replace(/[^A-Za-z0-9]/g,"x");
   if($("state").value)d.state=$("state").value;
   var q=null,ready=inst?loadPk().then(function(p){
-    var L=buildLines(p,pk,usersOf(),d.company?d.company+" AutoCount":"ACCOUNT BOOK"),T=totals(L);
+    var L=buildLines(p,pk,usersOf(),d.company?d.company+" AutoCount":"ACCOUNT BOOK",monthsOf()),T=totals(L);
     q={no:"TQ-"+id.slice(2,15),date:("0"+t.getDate()).slice(-2)+"/"+("0"+(t.getMonth()+1)).slice(-2)+"/"+t.getFullYear(),ent:ent,company:d.company,attn:d.attn,address:d.address,tel:d.tel,lines:L,ex:T.ex,sst:T.sst,total:T.total};
-    d.order={packages:[pk],readMonths:MONTHS,rwMonths:MONTHS,users:pk==="inistate-read"?usersOf():0,rwUsers:pk==="inistate-rw"?usersOf():0,workspace:""};
+    d.order={packages:[pk],readMonths:monthsOf(),rwMonths:monthsOf(),users:pk==="inistate-read"?usersOf():0,rwUsers:pk==="inistate-rw"?usersOf():0,workspace:""};
     d.temp={no:q.no,total:"RM "+money(q.total),entity:ent};
     if(CARD&&!d.company)return smallCard().then(function(c){q.card=c})}):Promise.resolve();
   ready.then(function(){return seal(d,CARD)}).then(function(o){
@@ -332,7 +336,7 @@ function showQuote(){
 }
 $("again").addEventListener("click",function(){
   ["company","address","attn","tel","email","notes"].forEach(function(i){$(i).value=""});
-  CARD=null;cardChanged();$("drop").style.display="none";$("pusers").value=0;document.querySelectorAll('input[name="pkg"]').forEach(function(r){r.checked=false});pkgChanged();$("tq").innerHTML="";
+  CARD=null;cardChanged();$("drop").style.display="none";$("pusers").value=0;document.querySelectorAll('input[name="pkg"]').forEach(function(r){r.checked=false});document.querySelector('input[name="mon"][value="6"]').checked=true;pkgChanged();$("tq").innerHTML="";
   $("thanks").style.display="none";$("f").style.display="block";
 });
 </script>
