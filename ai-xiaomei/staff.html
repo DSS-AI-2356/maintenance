@@ -219,12 +219,12 @@ function routeAddr(a){a=" "+(a||"").toLowerCase().replace(/\n/g," ")+" ";var m=a
   for(var i=0;i<W.length;i++)for(var j=0;j<W[i][1].length;j++)if(a.indexOf(W[i][1][j])>-1)return W[i][0];return ""}
 function autoLabel(addr,card){var r=routeAddr(addr);return r?"Auto — "+ENT[r]+" (from the address)":(card?"Auto — decide from the business card address":"Auto — address unclear, please choose")}
 function cqForm(d0){var v=function(x){return esc(x||"")},r=d0.req&&d0.req.data,d={id:d0.id,cardUrl:d0.cardUrl,company:r?r.company:d0.company,attn:r?r.attn:d0.attn,tel:r?r.tel:d0.tel,email:r?r.email:d0.email,address:r?r.address:d0.address};
-  var o=(d0.req&&d0.req.data&&d0.req.data.order)||{packages:["inistate-read"],readMonths:6,rwMonths:1,users:0,workspace:""},has=function(k){return (o.packages||[]).indexOf(k)>-1};
+  var o=(d0.req&&d0.req.data&&d0.req.data.order)||{packages:["inistate-read"],readMonths:6,rwMonths:1,users:0,rwUsers:0,workspace:""},has=function(k){return (o.packages||[]).indexOf(k)>-1};
   return '<div class="cq" id="cq">'+
   '<div class="pkg"><label class="pkc"><input type="checkbox" id="pk_a"'+(has("inistate-read")?' checked':'')+'> <b>A · Inistate AutoCount MCP (Read)</b> — RM99 / month</label>'+
   '<div class="pkr">Months <input id="pk_am" type="number" min="1" max="60" value="'+(o.readMonths||6)+'"> · Additional users (RM30 / user / month) <input id="pk_u" type="number" min="0" max="50" value="'+(o.users||0)+'"></div>'+
   '<label class="pkc"><input type="checkbox" id="pk_b"'+(has("inistate-rw")?' checked':'')+'> <b>B · Inistate AutoCount MCP (Read + Write)</b> — RM199 / month</label>'+
-  '<div class="pkr">Months <input id="pk_bm" type="number" min="1" max="60" value="'+(o.rwMonths||1)+'"></div>'+
+  '<div class="pkr">Months <input id="pk_bm" type="number" min="1" max="60" value="'+(o.rwMonths||1)+'"> · Additional users (RM30 / user / month) <input id="pk_bu" type="number" min="0" max="50" value="'+(o.rwUsers||0)+'"></div>'+
   '<div class="pkr">Activation (one-time) RM499 — charged once</div>'+
   '<div class="pk" id="pk_tot"></div></div>'+
   (d.cardUrl?'<div><b>Business card attached:</b> you can leave fields blank — they will be read from the card when the quotation is made. Anything you type here is used as it is.</div>':'<div>Check the customer details. The quotation is made with exactly these.</div>')+
@@ -239,9 +239,9 @@ function cqForm(d0){var v=function(x){return esc(x||"")},r=d0.req&&d0.req.data,d
 }
 function orderOf(){var p=[];if($("pk_a").checked)p.push("inistate-read");if($("pk_b").checked)p.push("inistate-rw");
   var n=function(id,dv){var x=parseInt($(id).value,10);return isNaN(x)?dv:x};
-  return {packages:p,readMonths:Math.max(1,n("pk_am",6)),rwMonths:Math.max(1,n("pk_bm",1)),users:Math.max(0,n("pk_u",0)),workspace:$("cq_w").value.trim()}}
+  return {packages:p,readMonths:Math.max(1,n("pk_am",6)),rwMonths:Math.max(1,n("pk_bm",1)),users:Math.max(0,n("pk_u",0)),rwUsers:Math.max(0,n("pk_bu",0)),workspace:$("cq_w").value.trim()}}
 function showTotal(){if(!$("pk_tot"))return;var o=orderOf(),ex=0;if(o.packages.length&&$("cq_m"))$("cq_m").textContent="";
-  if(o.packages.length){ex=499;if(o.packages.indexOf("inistate-read")>-1)ex+=99*o.readMonths+30*o.readMonths*o.users;if(o.packages.indexOf("inistate-rw")>-1)ex+=199*o.rwMonths}
+  if(o.packages.length){ex=499;if(o.packages.indexOf("inistate-read")>-1)ex+=99*o.readMonths+30*o.readMonths*o.users;if(o.packages.indexOf("inistate-rw")>-1)ex+=199*o.rwMonths+30*o.rwMonths*o.rwUsers}
   var f=function(x){return x.toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2})},sst=Math.round(ex*8)/100;
   $("pk_tot").innerHTML=o.packages.length?'Total RM '+f(ex)+' + SST 8% RM '+f(sst)+' = <b>RM '+f(ex+sst)+'</b>':'<span class="err">Choose package A and/or B.</span>'}
 var PUBK=null;
