@@ -185,7 +185,7 @@ function drawQuote(q){return Promise.all([logoImg(q.ent),q.card?loadImg(q.card):
     y=Math.max(b1+14,ry+4);font(8.6);tx("Thank you for your inquiry. We are pleased to submit our quote as follows:",L,y);
     y+=10;ln(L,y,R,y);ln(L,y+15,R,y+15);font(8.2);[[4,"Item"],[24,"Tax"],[52,"Description"],[360,"UOM"]].forEach(function(k){tx(k[1],L+k[0],y+11)});tx("Qty",L+352,y+11,"right");tx("U/Price",L+440,y+11,"right");tx("Total (RM)",R-4,y+11,"right");
     y+=29;q.lines.forEach(function(l,i){font(8.5);tx((i+1)+".",L+4,y);tx(l.t,L+24,y);tx(String(l.q),L+352,y,"right");tx(l.u==="MONTH"?"Month":l.u,L+360,y);tx(money(l.p),L+440,y,"right");tx(money(l.q*l.p),R-4,y,"right");
-      wrap(l.d,282).forEach(function(t){tx(t,L+52,y);y+=11});font(7.7);y-=1;wrap(l.f.replace(/ {2,}/g," "),276).forEach(function(t){tx(t,L+56,y);y+=9.4});y+=8});
+      wrap(l.d,282).forEach(function(t){tx(t,L+52,y);y+=11});font(7.7);y-=1;l.f.replace(/ {2,}/g," ").split("\n").forEach(function(g){var b=/^- /.test(g);wrap(b?g.slice(2):g,b?270:276).forEach(function(t,i){if(b&&!i)tx("-",L+56,y);tx(t,L+(b?62:56),y);y+=9.4})});y+=8});
     var f=Math.max(y+6,H-190);if(f+170>H)return Math.ceil(f+190);
     ln(L,f,R,f);font(7.8);var ny=f+12;wrap("Prices are subjected to change without prior notice. We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.",275).forEach(function(t){tx(t,L,ny);ny+=9.6});
     var ty=f+13;[["Sub Total (Excluding Tax)",q.ex],["Service Tax @ 8% on "+money(q.ex),q.sst],["Final Total (Inclusive of Tax)",q.total]].forEach(function(k){font(8.5,1);tx(k[0],R-86,ty,"right");x.lineWidth=.6;x.strokeRect(R-80,ty-9,80,13);tx(money(k[1]),R-3,ty,"right");ty+=17});
