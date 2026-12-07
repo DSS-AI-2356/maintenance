@@ -77,8 +77,6 @@ textarea{min-height:76px;resize:vertical}
     </div>
     <label for="email">Email 电邮</label>
     <input id="email" maxlength="120" type="email" autocomplete="email">
-    <label for="notes">What would you like a quotation for? 需要报价的内容 <small>(optional · 可选)</small></label>
-    <textarea id="notes" maxlength="600"></textarea>
     <div style="margin-top:16px"><button class="btn" id="sbtn" type="submit">Get quotation 马上看报价</button></div>
     <div id="fmsg" class="msg"></div>
     <div class="foot">Your details are encrypted and only seen by our team. 您的资料经过加密，只有我们的团队能看到。</div>
@@ -218,7 +216,7 @@ $("f").addEventListener("input",function(){if($("fmsg").className.indexOf("err")
 $("f").addEventListener("submit",function(e){
   e.preventDefault();var m=$("fmsg");
   var dl=ub64url(crypto.getRandomValues(new Uint8Array(32)));
-  var d={dl:dl,company:$("company").value.trim(),address:$("address").value.trim(),attn:$("attn").value.trim(),tel:$("tel").value.trim(),email:$("email").value.trim(),notes:$("notes").value.trim(),submittedAt:new Date().toISOString()};
+  var d={dl:dl,company:$("company").value.trim(),address:$("address").value.trim(),attn:$("attn").value.trim(),tel:$("tel").value.trim(),email:$("email").value.trim(),submittedAt:new Date().toISOString()};
   var pk=pkgOf(),inst=!!pk,ent=routeAddr(d.address),bad=function(t,f){m.className="msg err";m.textContent=t;if(f)$(f).focus()};
   if(!pk)return bad("Please choose a package. 请选择配套。");
   if(!d.company)return bad("Please type your company name. 请填写公司名称。","company");
@@ -265,7 +263,7 @@ function showQuote(){
   }).catch(function(x){q.innerHTML='<span class="err">This link could not be opened ('+((x&&x.code)||"error")+'). Please check the link or contact us. 无法打开此链接，请检查链接或联络我们。</span>'});
 }
 $("again").addEventListener("click",function(){
-  ["company","address","attn","tel","email","notes"].forEach(function(i){$(i).value=""});
+  ["company","address","attn","tel","email"].forEach(function(i){$(i).value=""});
   $("pusers").value=0;document.querySelectorAll('input[name="pkg"]').forEach(function(r){r.checked=false});document.querySelector('input[name="mon"][value="6"]').checked=true;pkgChanged();$("tq").innerHTML="";
   $("thanks").style.display="none";$("f").style.display="block";
 });
