@@ -270,7 +270,7 @@ function render(){
     h+='<div class="box it'+(done?' done':'')+'"><div>'+
       '<h3>'+esc(d.company||"(name on card)")+(done?'<span class="tag tdone">Done</span>':'<span class="tag tnew">New</span>')+'</h3>'+
       '<div class="when">Submitted '+esc(fmtWhen(d.submittedAt))+'</div>'+
-      '<div class="kv">'+row("Attn",d.attn)+row("Tel",d.tel)+row("Email",d.email)+row("Address",d.address)+row("Package",pkgText(d.order))+row("Temporary quotation",d.temp?d.temp.no+" · "+d.temp.total+" (the customer already has the picture)":"")+row("Notes",d.notes)+'</div>'+
+      '<div class="kv">'+row("Attn",d.attn)+row("Tel",d.tel)+row("Email",d.email)+row("Address",d.address)+row("State",d.state)+row("Package",pkgText(d.order))+row("Temporary quotation",d.temp?d.temp.no+" · "+d.temp.total+" (the customer already has the picture)":"")+row("Notes",d.notes)+'</div>'+
       (d.quote?'<div class="qt">📄 Quotation <b>'+esc(d.quote.docNo||"")+'</b>'+(d.quote.autocount?' (AutoCount '+esc(d.quote.autocount)+')':'')+(d.quote.entity?' · '+esc(ENT[d.quote.entity]||d.quote.entity):'')+' uploaded'+(d.quote.total?' · '+esc(d.quote.total):'')+' — the customer can download it with their link.</div>':d.quoteErr?'<div class="qt">Quotation file could not be read.</div>':'')+
       (!d.quote&&d.req?(d.req.state==="failed"?'<div class="qt qbad">⚠ Could not create the quotation: '+esc(d.req.note||"see the run log")+'. Check the details and press Retry.</div>':'<div class="qt qwait">⏳ Quotation requested'+(d.req.data&&d.req.data.fromCard?' (blank details will be read from the business card)':'')+' — the automatic run will create it in AutoCount and upload it here (usually within the hour).</div>'):'')+
       (OPEN===d.id?cqForm(d):'')+

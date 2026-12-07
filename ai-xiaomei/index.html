@@ -17,7 +17,7 @@ h1{font-size:24px;margin:0 0 2px;color:var(--accent)}
 .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
 label small{font-weight:400;color:var(--muted)}
-input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
+input,textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:16px}
 textarea{min-height:76px;resize:vertical}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 @media(max-width:520px){.row{grid-template-columns:1fr}}
@@ -63,7 +63,7 @@ textarea{min-height:76px;resize:vertical}
 
 <div class="wrap" id="app" style="display:none">
   <h1>AI小妹</h1>
-  <p class="sub">Choose a package and fill in your company details to get a temporary quotation right away.<br>选择配套并填写公司资料，马上就能看到临时报价单。</p>
+  <p class="sub">Choose a package and fill in your company details to get a temporary quotation right away. You can upload your business card instead of typing.<br>选择配套，再上传名片或填写公司资料，马上就能看到临时报价单。</p>
   <form class="box" id="f" novalidate>
     <div id="pkgs" role="radiogroup" aria-label="Package 配套">
       <label>Choose a package 选择配套</label>
@@ -81,7 +81,9 @@ textarea{min-height:76px;resize:vertical}
     <div class="drop" id="drop" style="display:none"><img id="prev" alt=""><span id="droptxt"></span><button type="button" class="x" id="clr" title="Remove">✕</button></div>
     <input type="file" id="card" accept="image/*" style="display:none">
     <input type="file" id="cardcam" accept="image/*" capture="environment" style="display:none">
-    <div class="or">Company details 公司资料</div>
+    <div id="stbox" style="display:none"><label for="state">Your state 您的州属 <span style="color:var(--red)">*</span></label>
+      <select id="state"><option value="">Please choose 请选择</option><option>Johor</option><option>Kedah</option><option>Kelantan</option><option>Kuala Lumpur</option><option>Labuan</option><option>Melaka</option><option>Negeri Sembilan</option><option>Pahang</option><option>Penang</option><option>Perak</option><option>Perlis</option><option>Putrajaya</option><option>Sabah</option><option>Sarawak</option><option>Selangor</option><option>Terengganu</option></select></div>
+    <div class="or" id="ortxt">or type your details · 或填写资料</div>
     <label for="company">Company name 公司名称 <span class="rq">*</span></label>
     <input id="company" maxlength="100" autocomplete="organization">
     <label for="address">Address 地址 <span class="rq">* (with postcode 请写邮编)</span></label>
@@ -173,13 +175,18 @@ function buildLines(p,pk,users,ws){
   if(users){var u=cp(p["inistate-read"].extra_user);u.q=MONTHS*users;u.f=u.f.replace("{users}",users).replace("{s}",users>1?"s":"").replace("6 months",MONTHS+" months");L.push(u)}
   L.forEach(function(l){l.f=l.f.split("{workspace}").join(ws)});return L}
 function totals(L){var ex=L.reduce(function(a,l){return a+l.q*l.p},0),sst=Math.round(ex*8)/100;return {ex:ex,sst:sst,total:Math.round((ex+sst)*100)/100}}
+function cardChanged(){var on=!!CARD;$("stbox").style.display=on?"block":"none";if(!on)$("state").value="";document.querySelectorAll(".rq").forEach(function(x){x.style.display=on?"none":"inline"});
+  $("ortxt").textContent=on?"Details (optional, they are on your card) · 资料（可不填，名片上已有）":"or type your details · 或填写资料"}
+/* smaller copy of the business card, printed on the temporary quotation when no company name was typed */
+function loadImg(u){return new Promise(function(ok,no){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){no({code:"card"})};i.src=u})}
+function smallCard(){var u=URL.createObjectURL(new Blob([CARD],{type:"image/jpeg"}));return loadImg(u).then(function(i){var k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);return c.toDataURL("image/jpeg",.8)})}
 function pkgChanged(){var k=pkgOf(),on=!!k;$("pext").style.display=on?"block":"none";if(!on)return;
   loadPk().then(function(p){if(pkgOf()!==k)return;var t=totals(buildLines(p,k,usersOf(),""));$("ptot").innerHTML="RM "+money(t.ex)+" + SST 8% RM "+money(t.sst)+" = <b>RM "+money(t.total)+"</b>"}).catch(function(){$("ptot").textContent=""})}
 $("pkgs").addEventListener("input",pkgChanged);
 function logoImg(ent){if(LOGO[ent])return Promise.resolve(LOGO[ent]);
   return inbox("tools/assets/"+CO[ent].logo).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(ok,no){var i=new Image();i.onload=function(){LOGO[ent]=i;ok(i)};i.onerror=no;i.src=URL.createObjectURL(new Blob([b],{type:"image/png"}))})}).catch(function(){return null})}
 /* q = {no,date,ent,company,attn,address,tel,lines,ex,sst,total} -> PNG blob (A4 proportions, longer only if the text needs it) */
-function drawQuote(q){return logoImg(q.ent).then(function(logo){
+function drawQuote(q){return Promise.all([logoImg(q.ent),q.card?loadImg(q.card):null]).then(function(im){var logo=im[0],card=im[1];
   var co=CO[q.ent],W=595,H=842,L=34,R=W-34,S=2.6,FF='Arial,Helvetica,"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif',c=document.createElement("canvas"),x;
   function font(z,b){x.font=(b?"bold ":"")+z+"px "+FF}
   function tx(t,X,Y,al){x.textAlign=al||"left";x.fillText(t,X,Y)}
@@ -194,8 +201,8 @@ function drawQuote(q){return logoImg(q.ent).then(function(logo){
     var lh=logo?co.w*logo.height/logo.width:0;if(logo)x.drawImage(logo,L,34,co.w,lh);
     var X=L+co.w+10,y=44;font(13,1);tx(co.name,X,y);var nw=x.measureText(co.name).width;font(6.8);tx(co.reg,X+nw+5,y);font(7.2);co.lines.forEach(function(t){y+=8.8;tx(t,X,y)});
     y=Math.max(y,34+lh)+8;ln(L,y,R,y);font(13,1);tx("TEMPORARY QUOTATION",W/2,y+18,"center");
-    var top=y+30,cy=top+12;font(8.8);[q.company,q.attn,q.address].forEach(function(t){if(t)wrap(t,318).forEach(function(p){if(p){tx(p,L+4,cy);cy+=11.5}})});
-    cy=Math.max(cy,top+78);tx("TEL :  "+(q.tel||""),L+4,cy+2);
+    var top=y+30,cy=top+12;if(card){var k=Math.min(300/card.width,130/card.height);x.drawImage(card,L+8,top+6,card.width*k,card.height*k);cy=top+card.height*k+19}font(8.8);[q.company,q.attn,q.address].forEach(function(t){if(t)wrap(t,318).forEach(function(p){if(p){tx(p,L+4,cy);cy+=11.5}})});
+    cy=Math.max(cy,top+78);if(q.tel||!card)tx("TEL :  "+(q.tel||""),L+4,cy+2);
     var b1=cy+8;[[L,top,1,1],[L+330,top,-1,1],[L,b1,1,-1],[L+330,b1,-1,-1]].forEach(function(k){ln(k[0],k[1],k[0]+k[2]*22,k[1]);ln(k[0],k[1],k[0],k[1]+k[3]*11)});
     var ry=top+8;[["Reference No.",q.no],["Date",q.date],["Payment Term","C.O.D"],["Page","1 of 1"]].forEach(function(k,i){font(8.7,!i);tx(k[0],L+350,ry);tx(":  "+k[1],L+418,ry);ry+=13.5});
     y=Math.max(b1+14,ry+4);font(8.6);tx("Thank you for your inquiry. We are pleased to submit our quote as follows:",L,y);
@@ -231,7 +238,7 @@ function useBlob(blob,name){
     var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
     URL.revokeObjectURL(url);
     c.toBlob(function(b){b.arrayBuffer().then(function(ab){
-      CARD=new Uint8Array(ab);$("prev").src=URL.createObjectURL(b);$("prev").style.display="block";
+      CARD=new Uint8Array(ab);$("prev").src=URL.createObjectURL(b);$("prev").style.display="block";cardChanged();
       $("droptxt").textContent="✓ "+(name||"Business card 名片");$("fmsg").textContent="";
     })},"image/jpeg",0.85);
   };
@@ -243,7 +250,7 @@ function onFile(){var f=this.files&&this.files[0];if(!f)return;
   useBlob(f,f.name);this.value="";}
 $("card").addEventListener("change",onFile);$("cardcam").addEventListener("change",onFile);
 $("bpick").addEventListener("click",function(){$("card").click()});
-$("clr").addEventListener("click",function(){CARD=null;$("drop").style.display="none"});
+$("clr").addEventListener("click",function(){CARD=null;cardChanged();$("drop").style.display="none"});
 function stopCam(){if(STREAM){STREAM.getTracks().forEach(function(t){t.stop()});STREAM=null}$("cam").style.display="none"}
 $("bcam").addEventListener("click",function(){
   /* phones: the camera opens straight from the file input; computers: use the webcam */
@@ -274,21 +281,24 @@ $("f").addEventListener("submit",function(e){
   e.preventDefault();var m=$("fmsg");
   var dl=ub64url(crypto.getRandomValues(new Uint8Array(32)));
   var d={dl:dl,company:$("company").value.trim(),address:$("address").value.trim(),attn:$("attn").value.trim(),tel:$("tel").value.trim(),email:$("email").value.trim(),notes:$("notes").value.trim(),submittedAt:new Date().toISOString()};
-  var pk=pkgOf(),inst=!!pk,ent=inst?routeAddr(d.address):"",bad=function(t,f){m.className="msg err";m.textContent=t;if(f)$(f).focus()};
+  var pk=pkgOf(),inst=!!pk,typed=!CARD,ent=inst?routeAddr(d.address)||(CARD?routeAddr($("state").value):""):"",bad=function(t,f){m.className="msg err";m.textContent=t;if(f)$(f).focus()};
   if(!pk)return bad("Please choose a package. 请选择配套。");
-  if(inst&&!d.company)return bad("Please type your company name. 请填写公司名称。","company");
-  if(inst&&!d.address)return bad("Please type your address. 请填写地址。","address");
-  if(inst&&!ent)return bad("Please add the postcode or state to the address. 请在地址加上邮编或州属。","address");
-  if(inst&&!d.tel)return bad("Please type your phone number. 请填写电话。","tel");
+  if(typed&&!d.company)return bad("Please upload your business card or type your company name. 请上传名片或填写公司名称。","company");
+  if(typed&&!d.address)return bad("Please type your address. 请填写地址。","address");
+  if(CARD&&!ent)return bad("Please choose your state. 请选择州属。","state");
+  if(!ent)return bad("Please add the postcode or state to the address. 请在地址加上邮编或州属。","address");
+  if(typed&&!d.tel)return bad("Please type your phone number. 请填写电话。","tel");
   if(!d.company&&!CARD){m.className="msg err";m.textContent="Please enter your company name or upload a business card. 请填写公司名称或上传名片。";return}
   if(d.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){m.className="msg err";m.textContent="Please check the email address. 请检查电邮地址。";return}
   $("sbtn").disabled=true;m.className="msg";m.textContent="Sending… 提交中…";
   var t=new Date(),id=t.getFullYear()+("0"+(t.getMonth()+1)).slice(-2)+("0"+t.getDate()).slice(-2)+"-"+("0"+t.getHours()).slice(-2)+("0"+t.getMinutes()).slice(-2)+("0"+t.getSeconds()).slice(-2)+"-"+ub64(crypto.getRandomValues(new Uint8Array(6))).replace(/[^A-Za-z0-9]/g,"x");
+  if($("state").value)d.state=$("state").value;
   var q=null,ready=inst?loadPk().then(function(p){
-    var L=buildLines(p,pk,usersOf(),d.company+" AutoCount"),T=totals(L);
+    var L=buildLines(p,pk,usersOf(),d.company?d.company+" AutoCount":"ACCOUNT BOOK"),T=totals(L);
     q={no:"TQ-"+id.slice(2,15),date:("0"+t.getDate()).slice(-2)+"/"+("0"+(t.getMonth()+1)).slice(-2)+"/"+t.getFullYear(),ent:ent,company:d.company,attn:d.attn,address:d.address,tel:d.tel,lines:L,ex:T.ex,sst:T.sst,total:T.total};
     d.order={packages:[pk],readMonths:MONTHS,rwMonths:MONTHS,users:pk==="inistate-read"?usersOf():0,rwUsers:pk==="inistate-rw"?usersOf():0,workspace:""};
-    d.temp={no:q.no,total:"RM "+money(q.total),entity:ent}}):Promise.resolve();
+    d.temp={no:q.no,total:"RM "+money(q.total),entity:ent};
+    if(CARD&&!d.company)return smallCard().then(function(c){q.card=c})}):Promise.resolve();
   ready.then(function(){return seal(d,CARD)}).then(function(o){
     if(!q)return o;var iv=crypto.getRandomValues(new Uint8Array(12));
     return aesKey(dl,"encrypt").then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(JSON.stringify(q)))}).then(function(ct){o.tq={iv:ub64(iv),data:ub64(ct)};return o});
@@ -322,7 +332,7 @@ function showQuote(){
 }
 $("again").addEventListener("click",function(){
   ["company","address","attn","tel","email","notes"].forEach(function(i){$(i).value=""});
-  CARD=null;$("drop").style.display="none";$("pusers").value=0;document.querySelectorAll('input[name="pkg"]').forEach(function(r){r.checked=false});pkgChanged();$("tq").innerHTML="";
+  CARD=null;cardChanged();$("drop").style.display="none";$("pusers").value=0;document.querySelectorAll('input[name="pkg"]').forEach(function(r){r.checked=false});pkgChanged();$("tq").innerHTML="";
   $("thanks").style.display="none";$("f").style.display="block";
 });
 </script>
