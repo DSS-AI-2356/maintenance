@@ -235,7 +235,7 @@ $("f").addEventListener("submit",function(e){
     var L=buildLines(p,pk,usersOf(),d.company+" AutoCount",monthsOf()),T=totals(L);
     q={no:"TQ-"+id.slice(2,15),validity:"14 DAYS",date:("0"+t.getDate()).slice(-2)+"/"+("0"+(t.getMonth()+1)).slice(-2)+"/"+t.getFullYear(),ent:ent,company:d.company,attn:d.attn,address:d.address,tel:d.tel,lines:L,ex:T.ex,sst:T.sst,total:T.total};
     d.order={packages:[pk],readMonths:monthsOf(),rwMonths:monthsOf(),users:pk==="inistate-read"?usersOf():0,rwUsers:pk==="inistate-rw"?usersOf():0,workspace:""};
-    d.temp={no:q.no,total:"RM "+money(q.total),entity:ent};}):Promise.resolve();
+    d.temp={no:q.no,validity:q.validity,total:"RM "+money(q.total),entity:ent};}):Promise.resolve();
   ready.then(function(){return seal(d,null)}).then(function(o){
     if(!q)return o;var iv=crypto.getRandomValues(new Uint8Array(12));
     return aesKey(dl,"encrypt").then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(JSON.stringify(q)))}).then(function(ct){o.tq={iv:ub64(iv),data:ub64(ct)};return o});
