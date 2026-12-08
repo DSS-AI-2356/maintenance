@@ -231,7 +231,7 @@ function acSend(d,btn){var od=cleanOrder(d.order),co=(d.company||"").trim();if(!
   if(!co){co=(prompt("Company name (not typed in by the customer) 公司名称:")||"").trim();if(!co)return}
   if(!confirm("Add this quotation to AutoCount? 开进 AutoCount？\n\n"+co+"\n"+pkgText(od)+"\n"+d.temp.no+" · "+d.temp.total))return;
   btn.disabled=true;
-  sealReq({package:"tq-v1",order:od,company:co,attn:d.attn||"",tel:d.tel||"",email:d.email||"",address:d.address||"",total:d.temp.total,validity:d.temp.validity||"",requestedAt:new Date().toISOString()}).then(function(o){return signReq(d.id,o)})
+  sealReq({package:"tq-v1",no:d.temp.no,order:od,company:co,attn:d.attn||"",tel:d.tel||"",email:d.email||"",address:d.address||"",total:d.temp.total,validity:d.temp.validity||"",requestedAt:new Date().toISOString()}).then(function(o){return signReq(d.id,o)})
     .then(function(o){var b={message:"AutoCount request",content:btoa(JSON.stringify(o))};if(d.req&&d.req.sha)b.sha=d.req.sha;return api(ST.t,INBOX,"PUT","requests/"+d.id+".json",b)})
     .then(function(r){if(!r.ok)throw {code:"github "+r.status};load()}).catch(function(x){btn.disabled=false;setStatus("Could not save ("+((x&&x.code)||"error")+"). Please try again.")})}
 function cqForm(d0){var v=function(x){return esc(x||"")},r=d0.req&&d0.req.data,d={id:d0.id,cardUrl:d0.cardUrl,company:r?r.company:d0.company,attn:r?r.attn:d0.attn,tel:r?r.tel:d0.tel,email:r?r.email:d0.email,address:r?r.address:d0.address};

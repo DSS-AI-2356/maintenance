@@ -85,7 +85,8 @@ textarea{min-height:76px;resize:vertical}
     <div id="tmsg"><b>Thank you! 谢谢！</b>
     We have received your details and will prepare your quotation soon.<br>我们已收到您的资料，会尽快准备报价单。</div>
     <div id="tq"></div>
-    <div class="lk"><div><b style="font-size:14px;color:var(--text);display:inline">Your personal link 您的专属链接</b><br>Open it any time to see your quotation. Please save it. 随时可用这个链接查看报价单，请保存好。</div>
+    <div id="sv" class="msg" role="status"></div>
+    <div class="lk" id="lkbox"><div><b style="font-size:14px;color:var(--text);display:inline">Your personal link 您的专属链接</b><br>Open it any time to see your quotation. Please save it. 随时可用这个链接查看报价单，请保存好。</div>
     <input id="mylink" readonly><button class="btn" type="button" id="copylink">Copy link 复制链接</button></div>
     <div style="margin-top:16px"><button class="btn ghost" id="again" type="button">Submit another · 再提交一份</button></div>
   </div>
@@ -116,7 +117,7 @@ function unlock(pw,silent){
     CFG=c;return crypto.subtle.importKey("spki",b64(c.pub),{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
   }).then(function(k){
     PUB=k;try{sessionStorage.setItem("xmpw",pw)}catch(e){}
-    $("gate").style.display="none";
+    $("gate").style.display="none";resend();
     if(QID&&QKEY){$("qv").style.display="block";showQuote()}else $("app").style.display="block";
   }).catch(function(e){
     try{sessionStorage.removeItem("xmpw")}catch(x){}
@@ -177,7 +178,7 @@ function drawQuote(q){return Promise.all([logoImg(q.ent),q.card?loadImg(q.card):
     x=c.getContext("2d");x.setTransform(S,0,0,S,0,0);x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle=x.strokeStyle="#000";x.textBaseline="alphabetic";
     var lh=logo?co.w*logo.height/logo.width:0;if(logo)x.drawImage(logo,L,34,co.w,lh);
     var X=L+co.w+10,y=44;font(13,1);tx(co.name,X,y);var nw=x.measureText(co.name).width;font(6.8);tx(co.reg,X+nw+5,y);font(7.2);co.lines.forEach(function(t){y+=8.8;tx(t,X,y)});
-    y=Math.max(y,34+lh)+8;ln(L,y,R,y);font(13,1);tx("QUOTATION",W/2,y+18,"center");font(8.8,1);tx("No.",R-158,y+18);tx(":  "+q.no,R-138,y+18);
+    y=Math.max(y,34+lh)+8;ln(L,y,R,y);font(13,1);tx("QUOTATION",W/2,y+18,"center");font(8.8,1);tx("No.",R-176,y+18);tx(":  "+q.no,R-156,y+18);
     var top=y+30,cy=top+12;if(card){var k=Math.min(300/card.width,130/card.height);x.drawImage(card,L+8,top+6,card.width*k,card.height*k);cy=top+card.height*k+19}font(8.8);[q.company,q.attn,q.address].forEach(function(t){if(t)wrap(t,318).forEach(function(p){if(p){tx(p,L+4,cy);cy+=11.5}})});
     cy=Math.max(cy,top+78);if(q.tel||!card)tx("TEL :  "+(q.tel||""),L+4,cy+2);if(!card)tx("FAX :",L+174,cy+2);
     var b1=cy+8;[[L,top,1,1],[L+330,top,-1,1],[L,b1,1,-1],[L+330,b1,-1,-1]].forEach(function(k){ln(k[0],k[1],k[0]+k[2]*22,k[1]);ln(k[0],k[1],k[0],k[1]+k[3]*11)});
@@ -202,10 +203,22 @@ function showTemp(q,el){el.innerHTML="Preparing your quotation… 报价单生�
   el.innerHTML='<b>Your quotation 您的报价单</b><div>Total 总数: RM '+money(q.total)+' (incl. SST)</div><a href="'+u+'" target="_blank" rel="noopener"><img class="tqi" src="'+u+'" alt="Quotation '+esc(q.no)+'"></a><a class="btn" style="display:inline-block;text-decoration:none" href="'+u+'" download="'+esc(q.no)+'.png">⬇ Download image 下载图片</a><div class="foot">On a phone you can also press and hold the picture to save it. 手机也可以长按图片保存。</div>'})
   .catch(function(){el.innerHTML='<span class="err">The picture could not be made on this device. Please open your personal link again. 无法生成图片，请重新打开专属链接。</span>'})}
 function aesKey(dl,use){return crypto.subtle.importKey("raw",b64url(dl),"AES-GCM",false,[use])}
-/* save; several people submitting at the same second make GitHub answer 409, so wait a little and try again */
-function save(id,body,n){var again=function(e){if(n>=6)throw e;return new Promise(function(ok){setTimeout(ok,500+Math.random()*1500*(n+1))}).then(function(){return save(id,body,n+1)})};
-  return fetch("https://api.github.com/repos/"+INBOX+"/contents/submissions/"+id+".json",{method:"PUT",headers:{"Authorization":"Bearer "+CFG.t,"Accept":"application/vnd.github+json","Content-Type":"application/json"},body:body})
-  .then(function(r){if(r.ok||(r.status===422&&n>0))return;if(r.status===409||r.status===429||r.status>=500)return again({code:r.status});throw {code:r.status,stop:1}},function(){return again({code:"network"})})}
+/* Save in the background. GitHub writes one file at a time (409 when busy) and allows about 80 writes a minute (403/429), so wait a random,
+   growing time and try again; a copy stays in this browser until it is saved, and is sent the next time the page is opened. */
+function keep(id,body){try{if(body)localStorage.setItem("xmout-"+id,body);else localStorage.removeItem("xmout-"+id)}catch(e){}}
+function save(id,body){var n=0,end=Date.now()+15*60000;
+  function wait(s){return new Promise(function(ok){setTimeout(ok,s*1000)}).then(go)}
+  function again(e,least){if(Date.now()>end)throw e;n++;return wait(least?least+Math.random()*60:.3+Math.random()*Math.min(60,[4,16,32][n-1]||45))}
+  function go(){return fetch("https://api.github.com/repos/"+INBOX+"/contents/submissions/"+id+".json",{method:"PUT",headers:{"Authorization":"Bearer "+CFG.t,"Accept":"application/vnd.github+json","Content-Type":"application/json"},body:body})
+    .then(function(r){if(r.ok||(r.status===422&&n>0))return;if(r.status===409||r.status>=500)return again({code:r.status});
+      if(r.status===429||r.status===403)return r.text().then(function(t){if(r.status===403&&!/rate limit|abuse/i.test(t))throw {code:403};return again({code:r.status},Math.min(300,parseInt(r.headers.get("Retry-After"),10)||60))});
+      throw {code:r.status}},function(){return again({code:"network"})})}
+  return go().then(function(){keep(id,null)})}
+function resend(){try{Object.keys(localStorage).filter(function(k){return /^xmout-[A-Za-z0-9-]+$/.test(k)}).forEach(function(k){var id=k.slice(6),b=localStorage.getItem(k);save(id,b).catch(function(){})})}catch(e){}}
+var SAVING=0;window.addEventListener("beforeunload",function(e){if(SAVING){e.preventDefault();e.returnValue=""}});
+function saveNow(id,body,url){var v=$("sv");SAVING++;v.className="msg";v.textContent="Saving your details… please keep this page open. 正在保存资料，请先不要关闭页面。";$("lkbox").style.display=$("again").style.display="none";
+  save(id,body).then(function(){SAVING--;v.className="msg ok";v.textContent="✓ Saved 已保存";$("mylink").value=url;$("lkbox").style.display="";$("again").style.display=""},
+  function(x){SAVING--;v.className="msg err";v.textContent="Could not save your details ("+((x&&x.code)||"network")+"). 资料保存失败。 ";var b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Try again 再试一次";b.onclick=function(){saveNow(id,body,url)};v.appendChild(b)})}
 
 function seal(obj,card){
   var aes,ivd=crypto.getRandomValues(new Uint8Array(12)),ivc=crypto.getRandomValues(new Uint8Array(12)),out={v:2};
@@ -233,14 +246,14 @@ $("f").addEventListener("submit",function(e){
   var t=new Date(),id=t.getFullYear()+("0"+(t.getMonth()+1)).slice(-2)+("0"+t.getDate()).slice(-2)+"-"+("0"+t.getHours()).slice(-2)+("0"+t.getMinutes()).slice(-2)+("0"+t.getSeconds()).slice(-2)+"-"+ub64(crypto.getRandomValues(new Uint8Array(6))).replace(/[^A-Za-z0-9]/g,"x");
   var q=null,ready=inst?loadPk().then(function(p){
     var L=buildLines(p,pk,usersOf(),d.company+" AutoCount",monthsOf()),T=totals(L);
-    q={no:"TQ-"+id.slice(2,15),validity:"14 DAYS",date:("0"+t.getDate()).slice(-2)+"/"+("0"+(t.getMonth()+1)).slice(-2)+"/"+t.getFullYear(),ent:ent,company:d.company,attn:d.attn,address:d.address,tel:d.tel,lines:L,ex:T.ex,sst:T.sst,total:T.total};
+    q={no:"TQ-"+id.slice(2,15)+"-"+id.slice(16,19).toUpperCase(),validity:"14 DAYS",date:("0"+t.getDate()).slice(-2)+"/"+("0"+(t.getMonth()+1)).slice(-2)+"/"+t.getFullYear(),ent:ent,company:d.company,attn:d.attn,address:d.address,tel:d.tel,lines:L,ex:T.ex,sst:T.sst,total:T.total};
     d.order={packages:[pk],readMonths:monthsOf(),rwMonths:monthsOf(),users:pk==="inistate-read"?usersOf():0,rwUsers:pk==="inistate-rw"?usersOf():0,workspace:""};
     d.temp={no:q.no,validity:q.validity,total:"RM "+money(q.total),entity:ent};}):Promise.resolve();
   ready.then(function(){return seal(d,null)}).then(function(o){
     if(!q)return o;var iv=crypto.getRandomValues(new Uint8Array(12));
     return aesKey(dl,"encrypt").then(function(k){return crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(JSON.stringify(q)))}).then(function(ct){o.tq={iv:ub64(iv),data:ub64(ct)};return o});
-  }).then(function(o){return save(id,JSON.stringify({message:"New submission",content:btoa(JSON.stringify(o))}),0)}).then(function(){
-    $("mylink").value=location.origin+location.pathname+"?id="+id+"#"+dl;
+  }).then(function(o){var body=JSON.stringify({message:"New submission",content:btoa(JSON.stringify(o))});keep(id,body);$("mylink").value="";
+    saveNow(id,body,location.origin+location.pathname+"?id="+id+"#"+dl);
     $("tmsg").style.display=q?"none":"block";$("tq").innerHTML="";if(q)showTemp(q,$("tq"));
     $("f").style.display="none";$("thanks").style.display="block";$("sbtn").disabled=false;m.textContent="";window.scrollTo(0,0);
   }).catch(function(x){$("sbtn").disabled=false;m.className="msg err";m.textContent="Could not send ("+((x&&x.code)||"network")+"). Please try again. 提交失败，请再试一次。"});
