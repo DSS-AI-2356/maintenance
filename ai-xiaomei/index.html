@@ -191,7 +191,7 @@ function drawQuote(q){return Promise.all([logoImg(q.ent),q.card?loadImg(q.card):
       l.f.split("\n").forEach(function(g){var m=g.match(/^([•-]) (.*)$/),c2=/^ {2}/.test(g),t0=(m?m[2]:g).replace(/ {2,}/g," ").trim(),ind=m||c2?7:0;if(!t0){y+=8;return}
         wrap(t0,226-ind).forEach(function(t,k){if(m&&!k)tx(m[1],X0,y);tx(t,X0+ind,y);y+=9.8})});y+=7});
     var f=Math.max(y+6,H-190);if(f+170>H)return Math.ceil(f+190);
-    ln(L,f,R,f);[["Validity","30 DAYS"],["Delivery Term",""],["Payment Term","C.O.D"]].forEach(function(k,i){var Y=f+14+i*16;font(8.6,1);tx(k[0],L,Y);tx(":",L+82,Y);font(8.4);tx(k[1],L+93,Y)});
+    ln(L,f,R,f);[["Validity",q.validity||"30 DAYS"],["Delivery Term",""],["Payment Term","C.O.D"]].forEach(function(k,i){var Y=f+14+i*16;font(8.6,1);tx(k[0],L,Y);tx(":",L+82,Y);font(8.4);tx(k[1],L+93,Y)});
     [["Sub Total (Excluding Tax)",q.ex],["Service Tax @ 8% on "+money(q.ex),q.sst],["Total (Inclusive of Tax)",q.total]].forEach(function(k,i){var Y=f+14+i*18;font(8.6,1);tx(k[0],R-86,Y,"right");x.lineWidth=.7;x.strokeRect(R-82,Y-10,82,14);tx(money(k[1]),R-3,Y,"right")});
     font(7.4);var ny=f+68;wrap("Note : Prices are subjected to change without prior notice. We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course. Thank and regards.",330).forEach(function(t){tx(t,L,ny);ny+=9.6});
     font(8.8,1);tx(co.name,L,f+110);font(7.6);tx("This is a computer generated document no signature is required",L,f+124);return 0}
@@ -233,7 +233,7 @@ $("f").addEventListener("submit",function(e){
   var t=new Date(),id=t.getFullYear()+("0"+(t.getMonth()+1)).slice(-2)+("0"+t.getDate()).slice(-2)+"-"+("0"+t.getHours()).slice(-2)+("0"+t.getMinutes()).slice(-2)+("0"+t.getSeconds()).slice(-2)+"-"+ub64(crypto.getRandomValues(new Uint8Array(6))).replace(/[^A-Za-z0-9]/g,"x");
   var q=null,ready=inst?loadPk().then(function(p){
     var L=buildLines(p,pk,usersOf(),d.company+" AutoCount",monthsOf()),T=totals(L);
-    q={no:"TQ-"+id.slice(2,15),date:("0"+t.getDate()).slice(-2)+"/"+("0"+(t.getMonth()+1)).slice(-2)+"/"+t.getFullYear(),ent:ent,company:d.company,attn:d.attn,address:d.address,tel:d.tel,lines:L,ex:T.ex,sst:T.sst,total:T.total};
+    q={no:"TQ-"+id.slice(2,15),validity:"14 DAYS",date:("0"+t.getDate()).slice(-2)+"/"+("0"+(t.getMonth()+1)).slice(-2)+"/"+t.getFullYear(),ent:ent,company:d.company,attn:d.attn,address:d.address,tel:d.tel,lines:L,ex:T.ex,sst:T.sst,total:T.total};
     d.order={packages:[pk],readMonths:monthsOf(),rwMonths:monthsOf(),users:pk==="inistate-read"?usersOf():0,rwUsers:pk==="inistate-rw"?usersOf():0,workspace:""};
     d.temp={no:q.no,total:"RM "+money(q.total),entity:ent};}):Promise.resolve();
   ready.then(function(){return seal(d,null)}).then(function(o){
