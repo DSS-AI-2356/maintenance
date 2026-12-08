@@ -58,8 +58,8 @@ textarea{min-height:76px;resize:vertical}
   <form class="box" id="f" novalidate>
     <div id="pkgs" role="radiogroup" aria-label="Package 配套">
       <label>Choose a package 选择配套</label>
-      <label class="pk"><input type="radio" name="pkg" value="inistate-read"><span><b>A · Inistate AutoCount MCP (Read)</b>RM99 / month 每月</span></label>
-      <label class="pk"><input type="radio" name="pkg" value="inistate-rw"><span><b>B · Inistate AutoCount MCP (Read + Write)</b>RM199 / month 每月</span></label>
+      <label class="pk"><input type="radio" name="pkg" value="inistate-read"><span><b>A · Inistate MCP (Read)</b>RM99 / month 每月</span></label>
+      <label class="pk"><input type="radio" name="pkg" value="inistate-rw"><span><b>B · Inistate MCP (Read + Write)</b>RM199 / month 每月</span></label>
       <div id="pext"><label>Subscription period 配套期限</label>
         <div class="mon"><label class="pk"><input type="radio" name="mon" value="6" checked><span><b>6 months 个月</b></span></label><label class="pk"><input type="radio" name="mon" value="12"><span><b>12 months 个月</b></span></label></div>
         <label for="pusers">Additional users 额外用户 <small>(RM30 / user / month · 第一位用户已包括)</small></label>
@@ -191,9 +191,9 @@ function drawQuote(q){return Promise.all([logoImg(q.ent),q.card?loadImg(q.card):
       l.f.split("\n").forEach(function(g){var m=g.match(/^([•-]) (.*)$/),c2=/^ {2}/.test(g),t0=(m?m[2]:g).replace(/ {2,}/g," ").trim(),ind=m||c2?7:0;if(!t0){y+=8;return}
         wrap(t0,226-ind).forEach(function(t,k){if(m&&!k)tx(m[1],X0,y);tx(t,X0+ind,y);y+=9.8})});y+=7});
     var f=Math.max(y+6,H-190);if(f+170>H)return Math.ceil(f+190);
-    ln(L,f,R,f);[["Validity",""],["Delivery Term",""],["Payment Term","C.O.D"]].forEach(function(k,i){var Y=f+14+i*16;font(8.6,1);tx(k[0],L,Y);tx(":",L+82,Y);font(8.4);tx(k[1],L+93,Y)});
+    ln(L,f,R,f);[["Validity","30 DAYS"],["Delivery Term",""],["Payment Term","C.O.D"]].forEach(function(k,i){var Y=f+14+i*16;font(8.6,1);tx(k[0],L,Y);tx(":",L+82,Y);font(8.4);tx(k[1],L+93,Y)});
     [["Sub Total (Excluding Tax)",q.ex],["Service Tax @ 8% on "+money(q.ex),q.sst],["Total (Inclusive of Tax)",q.total]].forEach(function(k,i){var Y=f+14+i*18;font(8.6,1);tx(k[0],R-86,Y,"right");x.lineWidth=.7;x.strokeRect(R-82,Y-10,82,14);tx(money(k[1]),R-3,Y,"right")});
-    font(7.4);var ny=f+68;wrap("Prices are subjected to change without prior notice. We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course.",330).forEach(function(t){tx(t,L,ny);ny+=9.6});
+    font(7.4);var ny=f+68;wrap("Note : Prices are subjected to change without prior notice. We hope that our quotation is favourable to you and looking forward to receive your valued orders in due course. Thank and regards.",330).forEach(function(t){tx(t,L,ny);ny+=9.6});
     font(8.8,1);tx(co.name,L,f+110);font(7.6);tx("This is a computer generated document no signature is required",L,f+124);return 0}
   for(var i=0;i<3;i++){c.width=Math.round(W*S);c.height=Math.round(H*S);var need=paint();if(!need)break;H=need}
   return new Promise(function(ok,no){c.toBlob(function(b){b?ok(b):no({code:"image"})},"image/png")})})}
