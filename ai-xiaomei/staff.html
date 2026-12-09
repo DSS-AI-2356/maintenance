@@ -207,15 +207,16 @@ function load(){
   }).catch(function(e){setStatus("Could not load ("+((e&&e.code)||"error")+"). If the token expired, open Settings and paste a new one.")});
 }
 var OPEN=null,ENT={DSS:"DSS Business Solution",DAIT:"DA IT Solution",DP:"DP Business Infotech"};
-/* same rules as tools/qt_render.py route(): DAIT = Kedah + Perlis; DP = KL, Selangor, N. Sembilan, Melaka, Johor; DSS = the rest */
+/* same rules as tools/qt_render.py route(): DAIT = Kedah + Perlis; DP = KL, Selangor, N. Sembilan, Melaka, Johor, Kuantan; DSS = the rest */
 function routeAddr(a){a=" "+(a||"").toLowerCase().replace(/\n/g," ")+" ";var m=a.match(/(^|\D)(\d{5})(?!\d)/g);
   if(m){var p=parseInt(m[m.length-1].replace(/\D/g,""),10);
     if(p>=1000&&p<=2999||p>=5000&&p<=9999)return "DAIT";
+    if(p>=25000&&p<=26100||/(^|\D)2[56]\d{3}\D*kuantan/.test(a))return "DP";
     if(p>=40000&&p<=48999||p>=50000&&p<=60999||p>=63000&&p<=68999||p>=70000&&p<=73999||p>=75000&&p<=86999)return "DP";return "DSS"}
   if(/ kl |k\.l\./.test(a))return "DP";
   var W=[["DAIT",["kedah","sungai petani","sg. petani","sg petani","alor setar","alor star","kulim","langkawi","jitra","gurun","baling","pendang","perlis","kangar","arau","padang besar"]],
-    ["DP",["kuala lumpur","wilayah persekutuan","selangor","petaling jaya","shah alam","puchong","subang","klang","cheras","kajang","bangi","cyberjaya","seri kembangan","sri kembangan","rawang","ampang","damansara","sepang","selayang","gombak","melaka","malacca","johor","batu pahat","muar","kluang","skudai","seremban","negeri sembilan","nilai","port dickson"]],
-    ["DSS",["penang","pulau pinang","p. pinang","bukit mertajam","butterworth","george town","georgetown","bayan lepas","seberang","nibong tebal","simpang ampat","perak","ipoh","taiping","pahang","kuantan","terengganu","kelantan","kota bharu","sabah","sarawak","kuching","kota kinabalu","labuan","putrajaya"]]];
+    ["DP",["kuala lumpur","wilayah persekutuan","selangor","petaling jaya","shah alam","puchong","subang","klang","cheras","kajang","bangi","cyberjaya","seri kembangan","sri kembangan","rawang","ampang","damansara","sepang","selayang","gombak","melaka","malacca","johor","batu pahat","muar","kluang","skudai","seremban","negeri sembilan","nilai","port dickson","kuantan"]],
+    ["DSS",["penang","pulau pinang","p. pinang","bukit mertajam","butterworth","george town","georgetown","bayan lepas","seberang","nibong tebal","simpang ampat","perak","ipoh","taiping","pahang","terengganu","kelantan","kota bharu","sabah","sarawak","kuching","kota kinabalu","labuan","putrajaya"]]];
   for(var i=0;i<W.length;i++)for(var j=0;j<W[i][1].length;j++)if(a.indexOf(W[i][1][j])>-1)return W[i][0];return ""}
 function autoLabel(addr,card){var r=routeAddr(addr);return r?"Auto — "+ENT[r]+" (from the address)":(card?"Auto — decide from the business card address":"Auto — address unclear, please choose")}
 /* d.order comes from the customer's browser: keep only known packages and whole numbers */
