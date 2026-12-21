@@ -56,7 +56,7 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
 @media(max-width:640px){.crm{grid-template-columns:1fr 1fr}.crm .rm{grid-column:1/-1}}
 .crm select,.crm input,.tools select{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:600}
 .crm input{font-weight:400}.tools select{width:auto;font-size:13px}
-.s-SUCCESS{color:var(--ok)!important}.s-FAIL{color:var(--red)!important}.s-NEW{color:var(--new)!important}.s-FOLLOWUP,.s-FOLLOWUPQT,.s-TRAIL,.s-CONSIDER{color:var(--accent)!important}
+.s-SUCCESS{color:var(--ok)!important}.s-FAIL{color:var(--red)!important}.s-NEW{color:var(--new)!important}.s-FOLLOWUP,.s-FOLLOWUPQT,.s-TRIAL,.s-CONSIDER{color:var(--accent)!important}
 .empty{padding:30px;text-align:center;color:var(--muted)}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out;padding:16px}
 #zoom img{max-width:100%;max-height:100%;border-radius:8px}
@@ -98,7 +98,7 @@ label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}
 
 <script>
 var INBOX="DSS-AI-2356/ai-xiaomei-inbox",MAINT="DSS-AI-2356/maintenance";
-var STS=["NEW","FOLLOW UP","TRAIL","FOLLOW UP QT","SUCCESS","CONSIDER","FAIL"],CRM={};
+var STS=["NEW","FOLLOW UP","TRIAL","FOLLOW UP QT","SUCCESS","CONSIDER","FAIL"],CRM={};
 var PW=null,ST=null,PRIV=null,ITEMS=[],STATUS={},STSHA=null,STSALT=null,FILT="new",KC={};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -285,7 +285,7 @@ function render(){
   ITEMS.forEach(function(d){
     var done=!!(STATUS[d.id]&&STATUS[d.id].done);
     if(FILT==="new"&&done||FILT==="done"&&!done)return;
-    var cr=CRM[d.id]||{},cs=cr.st||"NEW",sf=$("sf").value;if(sf&&cs!==sf)return;
+    var cr=CRM[d.id]||{},cs=cr.st==="TRAIL"?"TRIAL":(cr.st||"NEW"),sf=$("sf").value;if(sf&&cs!==sf)return;
     if(q&&[d.company,d.attn,d.tel,d.email,d.address,d.notes,cr.agent,cr.remark,cs].join(" ").toLowerCase().indexOf(q)<0)return;
     if(d.bad){h+='<div class="box">Submission '+esc(d.id)+' could not be opened.</div>';return}
     var row=function(k,v){return v?'<b>'+k+'</b><span>'+esc(v)+'</span>':''};
