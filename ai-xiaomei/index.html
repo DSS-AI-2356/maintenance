@@ -61,7 +61,7 @@ textarea{min-height:76px;resize:vertical}
       <label class="pk"><input type="radio" name="pkg" value="inistate-read"><span><b>A · Inistate MCP (Read)</b>RM99 / month 每月</span></label>
       <label class="pk"><input type="radio" name="pkg" value="inistate-rw"><span><b>B · Inistate MCP (Read + Write)</b>RM199 / month 每月</span></label>
       <div id="pext"><label>Subscription period 配套期限</label>
-        <div class="mon"><label class="pk"><input type="radio" name="mon" value="6" checked><span><b>6 months 个月</b></span></label><label class="pk"><input type="radio" name="mon" value="12"><span><b>12 months 个月</b></span></label></div>
+        <div class="mon"><label class="pk"><input type="radio" name="mon" value="12" checked><span><b>12 months 个月</b></span></label><label class="pk"><input type="radio" name="mon" value="6"><span><b>Other 其他</b></span></label></div>
         <label for="pusers">Additional users 额外用户 <small>(RM30 / user / month · 第一位用户已包括)</small></label>
         <input id="pusers" type="number" inputmode="numeric" min="0" max="50" value="0">
         <div style="margin-top:8px">Activation (one-time) 一次性安装费: RM499<br><span id="ptot"></span></div></div>
@@ -283,7 +283,7 @@ function showQuote(){
 }
 $("again").addEventListener("click",function(){
   ["company","address","attn","tel","email"].forEach(function(i){$(i).value=""});
-  $("pusers").value=0;document.querySelectorAll('input[name="pkg"]').forEach(function(r){r.checked=false});document.querySelector('input[name="mon"][value="6"]').checked=true;pkgChanged();$("tq").innerHTML="";
+  $("pusers").value=0;document.querySelectorAll('input[name="pkg"]').forEach(function(r){r.checked=false});document.querySelector('input[name="mon"][value="12"]').checked=true;pkgChanged();$("tq").innerHTML="";
   $("thanks").style.display="none";$("f").style.display="block";
 });
 </script>
