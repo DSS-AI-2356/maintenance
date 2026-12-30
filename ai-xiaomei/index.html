@@ -160,7 +160,7 @@ function buildLines(p,pk,users,ws,mon){
 function totals(L){var ex=L.reduce(function(a,l){return a+l.q*l.p},0),sst=Math.round(ex*8)/100;return {ex:ex,sst:sst,total:Math.round((ex+sst)*100)/100}}
 function loadImg(u){return new Promise(function(ok,no){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){no({code:"card"})};i.src=u})}
 function pkgChanged(){var k=pkgOf(),on=!!k;$("pext").style.display=on?"block":"none";if(!on)return;
-  loadPk().then(function(p){if(pkgOf()!==k)return;var t=totals(buildLines(p,k,usersOf(),"",monthsOf()));$("ptot").innerHTML="RM "+money(t.ex)+" + SST 8% RM "+money(t.sst)+" = <b>RM "+money(t.total)+"</b>"}).catch(function(){$("ptot").textContent=""})}
+  loadPk().then(function(p){if(pkgOf()!==k)return;var t=totals(buildLines(p,k,usersOf(),"",monthsOf()));$("ptot").innerHTML="RM "+money(t.ex)+" + SST 8% RM "+money(t.sst)+" = <b>RM "+money(t.total)+"</b>"+(monthsOf()===6?" <small>(6 months 个月)</small>":"")}).catch(function(){$("ptot").textContent=""})}
 $("pkgs").addEventListener("input",pkgChanged);
 function logoImg(ent){if(LOGO[ent])return Promise.resolve(LOGO[ent]);
   return inbox("tools/assets/"+CO[ent].logo).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return new Promise(function(ok,no){var i=new Image();i.onload=function(){LOGO[ent]=i;ok(i)};i.onerror=no;i.src=URL.createObjectURL(new Blob([b],{type:"image/png"}))})}).catch(function(){return null})}
